@@ -1,5 +1,10 @@
 # Building
 
+This page covers the Android build. For the iOS app see
+[ios/README.md](ios/README.md) — short version: `brew install xcodegen`,
+then `cd ios && xcodegen generate && open Solitaire.xcodeproj`. The Swift
+engine's tests run anywhere Swift does: `swift test --package-path ios/Engine`.
+
 ## Requirements
 
 - JDK 17 (JDK 21 also works)

@@ -1,11 +1,17 @@
-# iPod Solitaire for the Minimal Phone
+# iPod Solitaire
 
-A complete, fully offline Klondike Solitaire for Android that faithfully
-recreates the classic iPod click-wheel Solitaire experience — including its
-cumulative money scoring — optimized for the Minimal Phone's monochrome
-e-ink display and physical QWERTY keyboard.
+A complete, fully offline Klondike Solitaire that faithfully recreates the
+classic iPod click-wheel Solitaire experience — including its cumulative
+money scoring — for **Android** (tuned for the Minimal Phone's monochrome
+e-ink display and physical QWERTY keyboard, and for the Motorola Razr
+cover display) and for **iOS**.
 
 All artwork and code are original. Nothing is copied from Apple.
+
+Both builds run the same rules and write the same save format, so a
+gameplay-data backup moves between an Android phone and an iPhone in
+either direction, and a given seed deals the identical game on both. The
+iOS build lives in [`ios/`](ios/README.md).
 
 ## Features
 
@@ -63,6 +69,7 @@ All artwork and code are original. Nothing is copied from Apple.
 |---|---|
 | `engine/` | Pure Kotlin (zero Android dependencies): rules, dealer with deterministic shuffle, scoring, undo/replay, hints, auto-complete, session bookkeeping, statistics, keyboard/cursor models, JSON codecs. Fully unit tested on the JVM. |
 | `app/` | Jetpack Compose UI (MVVM): `GameViewModel` + DataStore persistence + monochrome Compose views, dialogs, and keyboard wiring. JVM unit tests for the ViewModel and instrumented Compose UI tests. |
+| `ios/` | The iOS build: a Swift port of the engine (with its own test suite, including tests that replay real Android saves), a SwiftUI app, and an interactive WidgetKit board. See [ios/README.md](ios/README.md). |
 
 The split is deliberate: every game rule, score calculation and
 persistence format lives in `engine` where it is exhaustively tested

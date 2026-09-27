@@ -9,3 +9,12 @@ build/
 .cxx
 *.apk.idsig
 .kotlin/
+
+# iOS
+ios/Solitaire.xcodeproj/
+ios/**/.DS_Store
+ios/Engine/.build/
+ios/App/Info.plist
+ios/Widget/Info.plist
+ios/App/Solitaire.entitlements
+ios/Widget/SolitaireWidget.entitlements
