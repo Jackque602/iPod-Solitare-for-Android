@@ -145,7 +145,7 @@ final class AndroidInteropTests: XCTestCase {
     }
 
     func testAchievementProgressSurvivesABackupRoundTrip() throws {
-        var stats = Statistics(bank: 416, wins: 2)
+        var stats = Statistics(wins: 2, bank: 416)
         stats.achievements.unlock(.singlePass, at: 1_700_000_000_000)
         stats.achievements.aceConfigurationsSeen = ["SHDC", "HSDC"]
 
