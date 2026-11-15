@@ -11,6 +11,8 @@ struct SolitaireApp: App {
             GameView(viewModel: viewModel)
                 .dialogHost(viewModel)
                 .background(ShakeDetector())
+                // nil follows the system; light/dark force the choice.
+                .preferredColorScheme(viewModel.settings.appearance.colorScheme)
                 .onAppear { viewModel.onForeground() }
                 .onChange(of: scenePhase) { _, phase in
                     switch phase {

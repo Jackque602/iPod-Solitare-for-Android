@@ -14,12 +14,15 @@ import kotlinx.serialization.json.Json
  * - OUTLINE: red suits drawn as hollow outlines
  * - LETTERS: S/H/D/C letters, red ones white-on-black
  * - FILLED: all suits solid black (for color/grayscale LCDs)
+ * - COLOR: a traditional deck with red hearts and diamonds (for color
+ *   screens; on the e-ink panel it reads as a slightly lighter grey)
  */
 enum class SuitStyle(val label: String) {
     INVERTED("Red suits inverted"),
     OUTLINE("Red suits outlined"),
     LETTERS("Suit letters"),
     FILLED("All suits filled"),
+    COLOR("Traditional color"),
 }
 
 /** How often the status-bar timer text changes (fewer updates = fewer e-ink refreshes). */
@@ -27,6 +30,17 @@ enum class TimerDetail(val label: String) {
     OFF("Hidden"),
     MINUTES("Minutes"),
     SECONDS("Seconds"),
+}
+
+/**
+ * Which appearance to draw in. Honoured by the iOS build; this one is
+ * e-ink first and always draws light, but it keeps the value so a backup
+ * round trip through Android does not silently reset it.
+ */
+enum class Appearance {
+    SYSTEM,
+    LIGHT,
+    DARK,
 }
 
 @Serializable
@@ -43,6 +57,10 @@ data class AppSettings(
     val suitStyle: SuitStyle = SuitStyle.INVERTED,
     val timerDetail: TimerDetail = TimerDetail.MINUTES,
     val keyBindings: KeyBindings = KeyBindings.defaults(),
+    /** iOS-only, preserved here so backups keep it. */
+    val appearance: Appearance = Appearance.SYSTEM,
+    /** iOS-only, preserved here so backups keep it. */
+    val miniPlayer: Boolean = false,
 ) {
     companion object {
         const val CURRENT_VERSION = 3

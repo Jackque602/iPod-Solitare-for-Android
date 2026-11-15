@@ -2,9 +2,10 @@ import SwiftUI
 import SolitaireEngine
 
 /// Card artwork, drawn with plain shapes and text so it stays crisp at
-/// any size and reads clearly in the same monochrome language as the
-/// Android build: black-bordered white cards, "red" suits told apart by
-/// shape rather than color.
+/// any size. The design is the same two-tone language as the Android
+/// build - ink-bordered faces, "red" suits told apart by shape - and it
+/// flips wholesale in dark mode because every colour comes from the
+/// `BoardPalette` rather than being hard-coded.
 public enum CardMetrics {
     public static let aspect: CGFloat = 1.42
     public static func corner(for width: CGFloat) -> CGFloat { width * 0.11 }
@@ -16,12 +17,15 @@ private func suitText(_ suit: Suit, _ style: SuitStyle) -> String {
 
 /// One suit glyph in the player's chosen style.
 public struct SuitGlyph: View {
+    @Environment(\.colorScheme) private var scheme
+
     let suit: Suit
     let style: SuitStyle
     let size: CGFloat
-    var ink: Color = .black
+    /// Overrides the palette's ink (used on an inverted card face).
+    var ink: Color?
 
-    public init(suit: Suit, style: SuitStyle, size: CGFloat, ink: Color = .black) {
+    public init(suit: Suit, style: SuitStyle, size: CGFloat, ink: Color? = nil) {
         self.suit = suit
         self.style = style
         self.size = size
@@ -29,21 +33,25 @@ public struct SuitGlyph: View {
     }
 
     public var body: some View {
+        let palette = BoardPalette.of(scheme)
         let text = suitText(suit, style)
+        let resolved = ink ?? palette.suitInk(for: suit, style: style)
+
         if style == .letters && suit.isRed {
+            // A reversed badge: the surface colour on an ink pill.
             Text(text)
-                .font(.system(size: size, weight: .bold, design: .default))
-                .foregroundStyle(.white)
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(palette.cardFace)
                 .padding(.horizontal, size * 0.16)
-                .background(Capsule().fill(.black))
+                .background(Capsule().fill(palette.ink))
         } else if style == .outline && suit.isRed {
-            // A hollow glyph: a white symbol stroked with black behind it.
+            // A hollow glyph: the face colour ringed by ink.
             ZStack {
                 ForEach(0..<8, id: \.self) { i in
                     let angle = Double(i) / 8 * 2 * .pi
                     Text(text)
                         .font(.system(size: size, weight: .bold))
-                        .foregroundStyle(ink)
+                        .foregroundStyle(resolved)
                         .offset(
                             x: cos(angle) * size * 0.055,
                             y: sin(angle) * size * 0.055
@@ -51,17 +59,19 @@ public struct SuitGlyph: View {
                 }
                 Text(text)
                     .font(.system(size: size, weight: .bold))
-                    .foregroundStyle(ink == .black ? Color.white : Color.black)
+                    .foregroundStyle(palette.cardFace)
             }
         } else {
             Text(text)
                 .font(.system(size: size, weight: .bold))
-                .foregroundStyle(ink)
+                .foregroundStyle(resolved)
         }
     }
 }
 
 public struct CardFace: View {
+    @Environment(\.colorScheme) private var scheme
+
     let card: Card
     let width: CGFloat
     let style: SuitStyle
@@ -73,19 +83,22 @@ public struct CardFace: View {
     }
 
     public var body: some View {
-        // In the inverted style the entire red card face is black with
-        // white markings; a thin white rim keeps stacked cards and the
-        // selection outline readable.
+        let palette = BoardPalette.of(scheme)
+        // In the inverted style the whole red card face is filled with ink
+        // and the markings are drawn in the face colour - which means in
+        // dark mode it becomes a light card among dark ones. A thin rim of
+        // the face colour keeps stacked cards and the selection outline
+        // readable either way.
         let inverted = style == .inverted && card.isRed
-        let ink: Color = inverted ? .white : .black
+        let ink = palette.cardInk(for: card, style: style)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
 
         ZStack {
-            RoundedRectangle(cornerRadius: corner).fill(.white)
+            RoundedRectangle(cornerRadius: corner).fill(palette.cardFace)
             if inverted {
                 RoundedRectangle(cornerRadius: corner * 0.8)
-                    .fill(.black)
+                    .fill(palette.ink)
                     .padding(width * 0.06)
             }
             VStack(alignment: .center, spacing: -width * 0.04) {
@@ -104,13 +117,18 @@ public struct CardFace: View {
                 .padding(.bottom, width * 0.06)
         }
         .frame(width: width, height: height)
-        .overlay(RoundedRectangle(cornerRadius: corner).stroke(.black, lineWidth: width * 0.035))
+        .overlay(
+            RoundedRectangle(cornerRadius: corner)
+                .stroke(palette.ink, lineWidth: width * 0.035)
+        )
         .contentShape(Rectangle())
     }
 }
 
 /// Face-down card: a diagonal hatch, readable at any size.
 public struct CardBack: View {
+    @Environment(\.colorScheme) private var scheme
+
     let width: CGFloat
     var badge: String?
 
@@ -120,17 +138,18 @@ public struct CardBack: View {
     }
 
     public var body: some View {
+        let palette = BoardPalette.of(scheme)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
         ZStack {
-            RoundedRectangle(cornerRadius: corner).fill(.white)
+            RoundedRectangle(cornerRadius: corner).fill(palette.cardFace)
             Canvas { context, size in
                 var x = -size.height
                 while x < size.width {
                     var path = Path()
                     path.move(to: CGPoint(x: x, y: size.height))
                     path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                    context.stroke(path, with: .color(.black), lineWidth: max(1, width * 0.02))
+                    context.stroke(path, with: .color(palette.ink), lineWidth: max(1, width * 0.02))
                     x += width * 0.16
                 }
             }
@@ -138,19 +157,24 @@ public struct CardBack: View {
             if let badge {
                 Text(badge)
                     .font(.system(size: width * 0.28, weight: .bold))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(palette.ink)
                     .padding(.horizontal, width * 0.06)
-                    .background(.white)
+                    .background(palette.cardFace)
             }
         }
         .frame(width: width, height: height)
-        .overlay(RoundedRectangle(cornerRadius: corner).stroke(.black, lineWidth: width * 0.035))
+        .overlay(
+            RoundedRectangle(cornerRadius: corner)
+                .stroke(palette.ink, lineWidth: width * 0.035)
+        )
         .contentShape(Rectangle())
     }
 }
 
 /// Empty pile slot with an optional label ("A" on foundations).
 public struct EmptySlot: View {
+    @Environment(\.colorScheme) private var scheme
+
     let width: CGFloat
     var label: String = ""
 
@@ -160,42 +184,60 @@ public struct EmptySlot: View {
     }
 
     public var body: some View {
+        let palette = BoardPalette.of(scheme)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
         ZStack {
-            RoundedRectangle(cornerRadius: corner).fill(.white)
+            RoundedRectangle(cornerRadius: corner).fill(palette.surface)
             if !label.isEmpty {
                 Text(label)
                     .font(.system(size: width * 0.4, weight: .light))
-                    .foregroundStyle(.black)
+                    .foregroundStyle(palette.ink)
             }
         }
         .frame(width: width, height: height)
-        .overlay(RoundedRectangle(cornerRadius: corner).stroke(.black, lineWidth: max(1, width * 0.02)))
+        .overlay(
+            RoundedRectangle(cornerRadius: corner)
+                .stroke(palette.ink, lineWidth: max(1, width * 0.02))
+        )
         .contentShape(Rectangle())
+    }
+}
+
+/// Draws the cursor and selection outlines in the current ink colour.
+private struct HighlightModifier: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    let width: CGFloat
+    let lineWidth: CGFloat
+    let dash: [CGFloat]?
+
+    func body(content: Content) -> some View {
+        content.overlay(
+            RoundedRectangle(cornerRadius: CardMetrics.corner(for: width))
+                .stroke(
+                    BoardPalette.of(scheme).ink,
+                    style: StrokeStyle(lineWidth: lineWidth, dash: dash ?? [])
+                )
+        )
     }
 }
 
 public extension View {
     /// Thick solid outline: the keyboard cursor.
     func cursorHighlight(_ show: Bool, width: CGFloat) -> some View {
-        overlay(
-            RoundedRectangle(cornerRadius: CardMetrics.corner(for: width))
-                .stroke(.black, lineWidth: show ? width * 0.09 : 0)
-        )
+        modifier(HighlightModifier(
+            width: width,
+            lineWidth: show ? width * 0.09 : 0,
+            dash: nil
+        ))
     }
 
     /// Dashed outline: a picked-up card or run.
     func selectionHighlight(_ show: Bool, width: CGFloat) -> some View {
-        overlay(
-            RoundedRectangle(cornerRadius: CardMetrics.corner(for: width))
-                .stroke(
-                    .black,
-                    style: StrokeStyle(
-                        lineWidth: show ? width * 0.07 : 0,
-                        dash: [width * 0.14, width * 0.1]
-                    )
-                )
-        )
+        modifier(HighlightModifier(
+            width: width,
+            lineWidth: show ? width * 0.07 : 0,
+            dash: [width * 0.14, width * 0.1]
+        ))
     }
 }

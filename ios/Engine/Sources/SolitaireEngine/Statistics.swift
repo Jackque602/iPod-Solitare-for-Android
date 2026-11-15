@@ -137,6 +137,37 @@ public struct Statistics: Codable, Equatable, Sendable {
         gamesCompleted == 0 ? nil : Double(sumGameScores) / Double(gamesCompleted)
     }
 
+    /// The quickest wins on record, fastest first.
+    ///
+    /// Both leaderboards read `history`, which keeps the most recent
+    /// `historyLimit` completed games, so they cover recent play rather
+    /// than all time. Ties break towards the older game, so a record has
+    /// to be beaten outright to be displaced.
+    public func fastestWins(limit: Int = 5) -> [CompletedGame] {
+        rankedWins(limit: limit) { lhs, rhs in
+            lhs.durationSeconds != rhs.durationSeconds
+                ? lhs.durationSeconds < rhs.durationSeconds
+                : lhs.timestampMillis < rhs.timestampMillis
+        }
+    }
+
+    /// The wins played in the fewest moves, fewest first.
+    public func fewestMoveWins(limit: Int = 5) -> [CompletedGame] {
+        rankedWins(limit: limit) { lhs, rhs in
+            lhs.moves != rhs.moves
+                ? lhs.moves < rhs.moves
+                : lhs.timestampMillis < rhs.timestampMillis
+        }
+    }
+
+    private func rankedWins(
+        limit: Int,
+        by areInIncreasingOrder: (CompletedGame, CompletedGame) -> Bool
+    ) -> [CompletedGame] {
+        guard limit > 0 else { return [] }
+        return Array(history.filter(\.won).sorted(by: areInIncreasingOrder).prefix(limit))
+    }
+
     /// Apply a money delta (deal buy-in, foundation move or undo) to the
     /// bank. `foundationCardsDelta` is +1 when a card landed on a
     /// foundation, -1 when one left (including via undo), 0 otherwise.

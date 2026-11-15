@@ -38,6 +38,8 @@ import com.jackque.solitaire.engine.settings.SuitStyle
  *  - OUTLINE: red suit symbols are hollow outlines
  *  - LETTERS: S/H/D/C letters, red ones on a white-on-black badge
  *  - FILLED:  every suit solid (for regular LCDs)
+ *  - COLOR:   a traditional deck with red hearts and diamonds (for colour
+ *             screens; on a 1-bit panel red renders as a lighter grey)
  */
 object CardDesign {
     val corner = RoundedCornerShape(8)
@@ -55,6 +57,13 @@ private fun isBadged(suit: Suit, style: SuitStyle): Boolean =
 /** Hollow glyphs for red suits in the OUTLINE style. */
 private fun isHollow(suit: Suit, style: SuitStyle): Boolean =
     style == SuitStyle.OUTLINE && suit.isRed
+
+/** Traditional playing-card red, dark enough to stay legible on e-ink. */
+val TraditionalRed = Color(0xFFC00014)
+
+/** The ink a glyph is drawn in: red only in the COLOR style. */
+private fun glyphInk(suit: Suit, style: SuitStyle, default: Color): Color =
+    if (style == SuitStyle.COLOR && suit.isRed) TraditionalRed else default
 
 @Composable
 private fun SuitGlyph(
@@ -100,7 +109,7 @@ private fun SuitGlyph(
         }
         else -> Text(
             text = text,
-            color = ink,
+            color = glyphInk(suit, style, ink),
             fontSize = size,
             fontWeight = weight,
             maxLines = 1,
@@ -123,7 +132,11 @@ fun CardFace(
     // white markings. A thin white rim stays between the fill and the card
     // border so stacked cards and the black cursor outline remain visible.
     val invertedCard = suitStyle == SuitStyle.INVERTED && card.isRed
-    val ink = if (invertedCard) Color.White else Color.Black
+    val ink = when {
+        invertedCard -> Color.White
+        suitStyle == SuitStyle.COLOR && card.isRed -> TraditionalRed
+        else -> Color.Black
+    }
     Box(
         modifier = modifier
             .width(width)

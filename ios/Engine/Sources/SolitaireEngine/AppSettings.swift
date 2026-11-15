@@ -1,15 +1,20 @@
 import Foundation
 
-/// How "red" suits (hearts/diamonds) are told apart without color:
-/// - `inverted`: the whole red card is black with white markings (default)
+/// How "red" suits (hearts/diamonds) are told apart:
+/// - `inverted`: the whole red card is inverted - a black face with white
+///   markings in light mode, a white face with black markings in dark
+///   mode (default)
 /// - `outline`: red suit symbols drawn as hollow outlines
-/// - `letters`: S/H/D/C letters, red ones on a white-on-black badge
-/// - `filled`: every suit solid black
+/// - `letters`: S/H/D/C letters, red ones on a reversed badge
+/// - `filled`: every suit drawn in plain ink
+/// - `color`: a traditional deck - hearts and diamonds in red, spades and
+///   clubs in ink
 public enum SuitStyle: String, CaseIterable, Codable, Sendable {
     case inverted = "INVERTED"
     case outline = "OUTLINE"
     case letters = "LETTERS"
     case filled = "FILLED"
+    case color = "COLOR"
 
     public var label: String {
         switch self {
@@ -17,6 +22,24 @@ public enum SuitStyle: String, CaseIterable, Codable, Sendable {
         case .outline: return "Red suits outlined"
         case .letters: return "Suit letters"
         case .filled: return "All suits filled"
+        case .color: return "Traditional color"
+        }
+    }
+}
+
+/// Which appearance the iOS app uses. Stored in the shared settings file
+/// so it survives a backup round trip; the e-ink Android build keeps the
+/// value but always draws light.
+public enum Appearance: String, CaseIterable, Codable, Sendable {
+    case system = "SYSTEM"
+    case light = "LIGHT"
+    case dark = "DARK"
+
+    public var label: String {
+        switch self {
+        case .system: return "Match system"
+        case .light: return "Light"
+        case .dark: return "Dark"
         }
     }
 }
@@ -131,6 +154,11 @@ public struct AppSettings: Codable, Equatable, Sendable {
     public var suitStyle: SuitStyle
     public var timerDetail: TimerDetail
     public var keyBindings: KeyBindings
+    /// iOS: light / dark / follow the system.
+    public var appearance: Appearance
+    /// iOS: draw the game in the bottom half of the screen, for one-handed
+    /// play on a tall phone.
+    public var miniPlayer: Bool
 
     public static let currentVersion = 3
 
@@ -140,7 +168,9 @@ public struct AppSettings: Codable, Equatable, Sendable {
         eInkMode: Bool = false,
         suitStyle: SuitStyle = .inverted,
         timerDetail: TimerDetail = .minutes,
-        keyBindings: KeyBindings = .defaults()
+        keyBindings: KeyBindings = .defaults(),
+        appearance: Appearance = .system,
+        miniPlayer: Bool = false
     ) {
         self.version = version
         self.drawMode = drawMode
@@ -148,6 +178,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         self.suitStyle = suitStyle
         self.timerDetail = timerDetail
         self.keyBindings = keyBindings
+        self.appearance = appearance
+        self.miniPlayer = miniPlayer
     }
 
     public init(from decoder: Decoder) throws {
@@ -158,6 +190,8 @@ public struct AppSettings: Codable, Equatable, Sendable {
         suitStyle = try c.decodeIfPresent(SuitStyle.self, forKey: .suitStyle) ?? .inverted
         timerDetail = try c.decodeIfPresent(TimerDetail.self, forKey: .timerDetail) ?? .minutes
         keyBindings = try c.decodeIfPresent(KeyBindings.self, forKey: .keyBindings) ?? .defaults()
+        appearance = try c.decodeIfPresent(Appearance.self, forKey: .appearance) ?? .system
+        miniPlayer = try c.decodeIfPresent(Bool.self, forKey: .miniPlayer) ?? false
     }
 }
 

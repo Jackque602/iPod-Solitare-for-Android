@@ -33,10 +33,10 @@ iOS build lives in [`ios/`](ios/README.md).
   ripples, no gradients or shadows, stable layouts that only redraw changed
   regions, a coarse-by-default timer, and a manual **full-refresh** button
   to clear ghosting.
-- **Monochrome card design** with four accessibility options for telling
-  the "red" suits apart without color: fully inverted red cards - black
-  face, white markings (default, unmistakable on 1-bit e-ink), outlined
-  symbols, suit letters, or all-filled.
+- **Monochrome card design** with five options for telling the "red"
+  suits apart: fully inverted red cards - black face, white markings
+  (default, unmistakable on 1-bit e-ink), outlined symbols, suit letters,
+  all-filled, or a traditional red-and-black deck for color screens.
 - **Full keyboard play** on the Minimal Phone's QWERTY with configurable
   bindings for every action. See [docs/CONTROLS.md](docs/CONTROLS.md).
 - **Adaptive layout**: the classic portrait board on tall screens, and a

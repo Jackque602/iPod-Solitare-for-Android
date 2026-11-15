@@ -8,6 +8,7 @@ struct SolitaireEntry: TimelineEntry {
     let bank: Int64
     let selection: Selection?
     let autoCompleteAvailable: Bool
+    let suitStyle: SuitStyle
 }
 
 struct SolitaireProvider: TimelineProvider {
@@ -18,7 +19,8 @@ struct SolitaireProvider: TimelineProvider {
             state: Dealer.deal(seed: 1, drawMode: .drawThree),
             bank: -52,
             selection: nil,
-            autoCompleteAvailable: false
+            autoCompleteAvailable: false,
+            suitStyle: .inverted
         )
     }
 
@@ -43,7 +45,9 @@ struct SolitaireProvider: TimelineProvider {
             state: state,
             bank: stats.bank,
             selection: state.flatMap { Navigator.sanitize($0, store.loadWidgetSelection()) },
-            autoCompleteAvailable: state.map { Klondike.isAutoCompleteAvailable($0) } ?? false
+            autoCompleteAvailable: state.map { Klondike.isAutoCompleteAvailable($0) } ?? false,
+            // The board honours the card design chosen in the app.
+            suitStyle: store.loadSettings().suitStyle
         )
     }
 }
@@ -52,7 +56,11 @@ struct SolitaireProvider: TimelineProvider {
 /// own tap target wired to `BoardTapIntent`, so a whole game can be
 /// played without opening the app; the app shares the same save.
 struct SolitaireWidgetView: View {
+    @Environment(\.colorScheme) private var scheme
+
     let entry: SolitaireEntry
+
+    private var palette: BoardPalette { .of(scheme) }
 
     var body: some View {
         GeometryReader { geometry in
@@ -79,13 +87,13 @@ struct SolitaireWidgetView: View {
                         .font(.system(size: 13))
                     Text("New deals cost $52")
                         .font(.system(size: 11))
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(palette.muted)
                     Spacer()
                 }
             }
         }
-        .foregroundStyle(.black)
-        .containerBackground(.white, for: .widget)
+        .foregroundStyle(palette.ink)
+        .containerBackground(palette.surface, for: .widget)
     }
 
     private var header: some View {
@@ -97,17 +105,17 @@ struct SolitaireWidgetView: View {
             Button(intent: BoardTapIntent(token: WidgetGame.undoToken)) {
                 Text("Undo").font(.system(size: 11))
             }
-            .buttonStyle(WidgetChipStyle())
+            .buttonStyle(WidgetChipStyle(ink: palette.ink))
             if entry.autoCompleteAvailable {
                 Button(intent: BoardTapIntent(token: WidgetGame.autoToken)) {
                     Text("Auto").font(.system(size: 11))
                 }
-                .buttonStyle(WidgetChipStyle())
+                .buttonStyle(WidgetChipStyle(ink: palette.ink))
             }
             Button(intent: BoardTapIntent(token: WidgetGame.newToken)) {
                 Text("New").font(.system(size: 11))
             }
-            .buttonStyle(WidgetChipStyle())
+            .buttonStyle(WidgetChipStyle(ink: palette.ink))
         }
     }
 
@@ -122,7 +130,7 @@ struct SolitaireWidgetView: View {
                 pileButton(token: "f\(foundation)") {
                     Group {
                         if let top = state.foundations[foundation].last {
-                            CardFace(card: top, width: cardWidth, style: .inverted)
+                            CardFace(card: top, width: cardWidth, style: entry.suitStyle)
                         } else {
                             EmptySlot(width: cardWidth, label: "A")
                         }
@@ -146,7 +154,7 @@ struct SolitaireWidgetView: View {
             pileButton(token: "waste") {
                 Group {
                     if let top = state.waste.last {
-                        CardFace(card: top, width: cardWidth, style: .inverted)
+                        CardFace(card: top, width: cardWidth, style: entry.suitStyle)
                     } else {
                         EmptySlot(width: cardWidth)
                     }
@@ -205,7 +213,7 @@ struct SolitaireWidgetView: View {
                 ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
                     Group {
                         if card.faceUp {
-                            CardFace(card: card, width: cardWidth, style: .inverted)
+                            CardFace(card: card, width: cardWidth, style: entry.suitStyle)
                         } else {
                             CardBack(width: cardWidth)
                         }
@@ -232,12 +240,14 @@ struct SolitaireWidgetView: View {
 }
 
 private struct WidgetChipStyle: ButtonStyle {
+    var ink: Color = .black
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .foregroundStyle(.black)
+            .foregroundStyle(ink)
             .padding(.horizontal, 6)
             .padding(.vertical, 3)
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(.black, lineWidth: 1))
+            .overlay(RoundedRectangle(cornerRadius: 4).stroke(ink, lineWidth: 1))
     }
 }
 

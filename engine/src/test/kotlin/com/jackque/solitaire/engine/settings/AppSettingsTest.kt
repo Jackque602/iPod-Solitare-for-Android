@@ -72,6 +72,34 @@ class AppSettingsTest {
     }
 
     @Test
+    fun `the traditional color style round-trips`() {
+        val decoded = AppSettingsCodec.decode(AppSettingsCodec.encode(AppSettings(suitStyle = SuitStyle.COLOR)))
+        assertEquals(SuitStyle.COLOR, decoded.suitStyle)
+    }
+
+    @Test
+    fun `iOS appearance and mini-player choices survive an Android round trip`() {
+        // Android never acts on these, but it must not drop them from a
+        // backup that an iPhone wrote.
+        val text = AppSettingsCodec.encode(
+            AppSettings(appearance = Appearance.DARK, miniPlayer = true),
+        )
+        val decoded = AppSettingsCodec.decode(text)
+        assertEquals(Appearance.DARK, decoded.appearance)
+        assertEquals(true, decoded.miniPlayer)
+    }
+
+    @Test
+    fun `settings written before those fields existed still decode`() {
+        val decoded = AppSettingsCodec.decode(
+            """{"version":3,"drawMode":"DRAW_THREE","suitStyle":"LETTERS"}""",
+        )
+        assertEquals(Appearance.SYSTEM, decoded.appearance)
+        assertEquals(false, decoded.miniPlayer)
+        assertEquals(SuitStyle.LETTERS, decoded.suitStyle)
+    }
+
+    @Test
     fun `corrupt settings fall back to defaults`() {
         assertEquals(SuitStyle.INVERTED, AppSettingsCodec.decode("{").suitStyle)
         assertEquals(SuitStyle.INVERTED, AppSettingsCodec.decode("""{"suitStyle":"MAUVE"}""").suitStyle)

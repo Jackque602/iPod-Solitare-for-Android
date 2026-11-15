@@ -230,6 +230,10 @@ final class GameViewModel: ObservableObject {
     func onSuitStyleChanged(_ style: SuitStyle) { update { $0.suitStyle = style } }
     func onTimerDetailChanged(_ detail: TimerDetail) { update { $0.timerDetail = detail } }
     func onReducedMotionChanged(_ enabled: Bool) { update { $0.eInkMode = enabled } }
+    func onAppearanceChanged(_ appearance: Appearance) { update { $0.appearance = appearance } }
+    func onMiniPlayerChanged(_ enabled: Bool) { update { $0.miniPlayer = enabled } }
+
+    func toggleMiniPlayer() { onMiniPlayerChanged(!settings.miniPlayer) }
 
     // MARK: - Keyboard (iPad / Magic Keyboard)
 

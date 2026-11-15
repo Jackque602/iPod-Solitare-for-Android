@@ -35,8 +35,7 @@ struct DialogHost: ViewModifier {
                 }
             }
             .presentationDetents([.medium, .large])
-            .preferredColorScheme(.light)
-            .tint(.black)
+            .tint(.primary)
         }
     }
 }
@@ -90,6 +89,23 @@ private struct SettingsDialog: View {
 
     var body: some View {
         List {
+            Section("Appearance") {
+                Picker("Theme", selection: Binding(
+                    get: { viewModel.settings.appearance },
+                    set: { viewModel.onAppearanceChanged($0) }
+                )) {
+                    ForEach(Appearance.allCases, id: \.self) { appearance in
+                        Text(appearance.label).tag(appearance)
+                    }
+                }
+                Toggle("Mini player", isOn: Binding(
+                    get: { viewModel.settings.miniPlayer },
+                    set: { viewModel.onMiniPlayerChanged($0) }
+                ))
+                Text("Mini player keeps the game in the bottom half of the screen "
+                     + "for one-handed play. Tap the strip above it to go back to full screen.")
+                    .font(.footnote)
+            }
             Section("Cards") {
                 Picker("Red suits", selection: Binding(
                     get: { viewModel.settings.suitStyle },
@@ -187,6 +203,37 @@ private struct StatsDialog: View {
                     stats.averageGameScore.map { String(format: "%.1f", $0) } ?? "—"
                 )
             }
+            let fastest = stats.fastestWins()
+            let fewestMoves = stats.fewestMoveWins()
+            if !fastest.isEmpty {
+                Section("Fastest wins") {
+                    ForEach(Array(fastest.enumerated()), id: \.offset) { index, game in
+                        leaderboardRow(
+                            rank: index + 1,
+                            value: durationText(game.durationSeconds),
+                            detail: "\(game.moves) moves",
+                            game: game
+                        )
+                    }
+                }
+            }
+            if !fewestMoves.isEmpty {
+                Section("Fewest moves to win") {
+                    ForEach(Array(fewestMoves.enumerated()), id: \.offset) { index, game in
+                        leaderboardRow(
+                            rank: index + 1,
+                            value: "\(game.moves) moves",
+                            detail: durationText(game.durationSeconds),
+                            game: game
+                        )
+                    }
+                }
+                Section {
+                    Text("Both boards cover the \(Statistics.historyLimit) most recent "
+                         + "completed games your history keeps.")
+                        .font(.footnote)
+                }
+            }
             if !stats.history.isEmpty {
                 Section("Recent games") {
                     ForEach(Array(stats.history.prefix(10).enumerated()), id: \.offset) { _, game in
@@ -242,6 +289,24 @@ private struct StatsDialog: View {
             case .failure:
                 viewModel.notify("Import failed")
             }
+        }
+    }
+
+    private func leaderboardRow(
+        rank: Int, value: String, detail: String, game: CompletedGame
+    ) -> some View {
+        HStack(spacing: 10) {
+            Text("\(rank)")
+                .font(.system(size: 13, weight: .bold))
+                .frame(width: 16, alignment: .leading)
+                .foregroundStyle(.secondary)
+            Text(value).font(.system(size: 15, weight: .medium))
+            Spacer()
+            Text(detail + "  ·  " + Self.dateFormatter.string(
+                from: Date(timeIntervalSince1970: Double(game.timestampMillis) / 1000)
+            ))
+                .font(.system(size: 12))
+                .foregroundStyle(.secondary)
         }
     }
 
@@ -473,6 +538,26 @@ private struct WonDialog: View {
                 Text("This deal: +$\(Scoring.winNet)")
                 Text("Cumulative score: \(moneyText(viewModel.bank))")
                 Text("Moves: \(viewModel.state.moveCount)   Time: \(durationText(viewModel.elapsedSeconds))")
+            }
+            Section("Your record") {
+                let stats = viewModel.stats
+                HStack {
+                    Text("Games played")
+                    Spacer()
+                    Text("\(stats.gamesStarted)").fontWeight(.medium)
+                }
+                HStack {
+                    Text("Games won")
+                    Spacer()
+                    Text("\(stats.wins)").fontWeight(.medium)
+                }
+                if stats.gamesCompleted > 0 {
+                    HStack {
+                        Text("Win rate")
+                        Spacer()
+                        Text("\(stats.wins * 100 / stats.gamesCompleted)%").fontWeight(.medium)
+                    }
+                }
             }
             if !viewModel.newAchievements.isEmpty {
                 Section("Achievement unlocked") {

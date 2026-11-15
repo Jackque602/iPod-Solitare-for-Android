@@ -18,20 +18,40 @@ func layoutModeFor(width: CGFloat, height: CGFloat) -> LayoutMode {
 
 struct GameView: View {
     @ObservedObject var viewModel: GameViewModel
+    @Environment(\.colorScheme) private var scheme
+
+    private var palette: BoardPalette { .of(scheme) }
+
+    /// How much of the screen the board keeps in mini-player mode.
+    private static let miniPlayerFraction: CGFloat = 0.5
 
     var body: some View {
         GeometryReader { geometry in
-            let mode = layoutModeFor(width: geometry.size.width, height: geometry.size.height)
-            Group {
-                switch mode {
-                case .tall: tallLayout
-                case .compact: compactLayout
+            let mini = viewModel.settings.miniPlayer
+            let boardHeight = mini
+                ? geometry.size.height * Self.miniPlayerFraction
+                : geometry.size.height
+            // Halving the height makes the play area short and wide, so the
+            // same rule that handles landscape picks the compact layout
+            // (slim status line, buttons in a side rail) on its own.
+            let mode = layoutModeFor(width: geometry.size.width, height: boardHeight)
+
+            VStack(spacing: 0) {
+                if mini {
+                    miniPlayerShade(height: geometry.size.height - boardHeight)
                 }
+                Group {
+                    switch mode {
+                    case .tall: tallLayout
+                    case .compact: compactLayout
+                    }
+                }
+                .frame(height: boardHeight)
+                .background(palette.surface)
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color.white)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+            .background(palette.surface)
         }
-        .preferredColorScheme(.light)
         // iPad / Magic Keyboard support reuses the shared key bindings.
         .focusable()
         .onKeyPress { press in
@@ -45,6 +65,32 @@ struct GameView: View {
                 viewModel.onUndo()
             }
         }
+    }
+
+    // MARK: mini player
+
+    /// The empty strip above the board in mini-player mode. iOS will not
+    /// let an iPhone app resize its own window, so the game reserves the
+    /// top of the screen instead and plays in the half still in reach.
+    /// Tapping it (or the grabber) goes back to full screen.
+    private func miniPlayerShade(height: CGFloat) -> some View {
+        VStack {
+            Spacer(minLength: 0)
+            Capsule()
+                .fill(palette.muted)
+                .frame(width: 44, height: 5)
+            Text("Tap to expand")
+                .font(.system(size: 12))
+                .foregroundStyle(palette.muted)
+                .padding(.top, 4)
+                .padding(.bottom, 6)
+        }
+        .frame(maxWidth: .infinity)
+        .frame(height: max(height, 0))
+        .background(palette.surface)
+        .contentShape(Rectangle())
+        .onTapGesture { viewModel.onMiniPlayerChanged(false) }
+        .accessibilityLabel("Expand to full screen")
     }
 
     // MARK: layouts
@@ -82,9 +128,9 @@ struct GameView: View {
                 .font(.system(size: 15))
             Spacer()
             Button("Menu") { viewModel.dialog = .menu }
-                .buttonStyle(BoxButtonStyle())
+                .buttonStyle(BoxButtonStyle(ink: palette.ink, face: palette.surface))
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(palette.ink)
         .padding(.horizontal, 10)
         .frame(height: 46)
     }
@@ -98,7 +144,7 @@ struct GameView: View {
                 .font(.system(size: 13))
                 .lineLimit(1)
         }
-        .foregroundStyle(.black)
+        .foregroundStyle(palette.ink)
         .padding(.horizontal, 8)
         .frame(height: 30)
     }
@@ -112,7 +158,7 @@ struct GameView: View {
     private var messageLine: some View {
         Text(viewModel.statusMessage ?? " ")
             .font(.system(size: 13))
-            .foregroundStyle(.black)
+            .foregroundStyle(palette.ink)
             .lineLimit(1)
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, 10)
@@ -122,20 +168,20 @@ struct GameView: View {
     private var bottomBar: some View {
         HStack(spacing: 6) {
             Button("Undo") { viewModel.onUndo() }
-                .buttonStyle(BoxButtonStyle(enabled: viewModel.canUndo))
+                .buttonStyle(BoxButtonStyle(enabled: viewModel.canUndo, ink: palette.ink, face: palette.surface))
                 .frame(maxWidth: .infinity)
                 .disabled(!viewModel.canUndo)
             Button("Hint") { viewModel.onHint() }
-                .buttonStyle(BoxButtonStyle())
+                .buttonStyle(BoxButtonStyle(ink: palette.ink, face: palette.surface))
                 .frame(maxWidth: .infinity)
             if viewModel.autoCompleteAvailable {
                 Button("Auto") { viewModel.onAutoComplete() }
-                    .buttonStyle(BoxButtonStyle())
+                    .buttonStyle(BoxButtonStyle(ink: palette.ink, face: palette.surface))
                     .frame(maxWidth: .infinity)
             } else {
                 let canDraw = !viewModel.state.stock.isEmpty || !viewModel.state.waste.isEmpty
                 Button("Draw") { viewModel.onDraw() }
-                    .buttonStyle(BoxButtonStyle(enabled: canDraw))
+                    .buttonStyle(BoxButtonStyle(enabled: canDraw, ink: palette.ink, face: palette.surface))
                     .frame(maxWidth: .infinity)
                     .disabled(!canDraw)
             }
@@ -147,23 +193,23 @@ struct GameView: View {
     private var actionRail: some View {
         VStack(spacing: 5) {
             Button("Menu") { viewModel.dialog = .menu }
-                .buttonStyle(BoxButtonStyle(fontSize: 13))
+                .buttonStyle(BoxButtonStyle(fontSize: 13, ink: palette.ink, face: palette.surface))
                 .frame(maxWidth: .infinity)
             Button("Undo") { viewModel.onUndo() }
-                .buttonStyle(BoxButtonStyle(enabled: viewModel.canUndo, fontSize: 13))
+                .buttonStyle(BoxButtonStyle(enabled: viewModel.canUndo, fontSize: 13, ink: palette.ink, face: palette.surface))
                 .frame(maxWidth: .infinity)
                 .disabled(!viewModel.canUndo)
             Button("Hint") { viewModel.onHint() }
-                .buttonStyle(BoxButtonStyle(fontSize: 13))
+                .buttonStyle(BoxButtonStyle(fontSize: 13, ink: palette.ink, face: palette.surface))
                 .frame(maxWidth: .infinity)
             if viewModel.autoCompleteAvailable {
                 Button("Auto") { viewModel.onAutoComplete() }
-                    .buttonStyle(BoxButtonStyle(fontSize: 13))
+                    .buttonStyle(BoxButtonStyle(fontSize: 13, ink: palette.ink, face: palette.surface))
                     .frame(maxWidth: .infinity)
             } else {
                 let canDraw = !viewModel.state.stock.isEmpty || !viewModel.state.waste.isEmpty
                 Button("Draw") { viewModel.onDraw() }
-                    .buttonStyle(BoxButtonStyle(enabled: canDraw, fontSize: 13))
+                    .buttonStyle(BoxButtonStyle(enabled: canDraw, fontSize: 13, ink: palette.ink, face: palette.surface))
                     .frame(maxWidth: .infinity)
                     .disabled(!canDraw)
             }
@@ -314,20 +360,25 @@ struct GameView: View {
     }
 }
 
-/// The app's standard button: black border, white fill, no animation.
+/// The app's standard button: an ink border on the surface colour, with
+/// no animation. Both colours come from the palette so it inverts in dark
+/// mode along with everything else.
 struct BoxButtonStyle: ButtonStyle {
     var enabled: Bool = true
     var fontSize: CGFloat = 15
+    var ink: Color = .black
+    var face: Color = .white
 
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
+        let tint = enabled ? ink : ink.opacity(0.4)
+        return configuration.label
             .font(.system(size: fontSize, weight: .medium))
-            .foregroundStyle(enabled ? Color.black : Color.gray)
+            .foregroundStyle(tint)
             .lineLimit(1)
             .padding(.horizontal, 10)
             .padding(.vertical, 10)
-            .overlay(Rectangle().stroke(enabled ? Color.black : Color.gray, lineWidth: 1.5))
-            .background(Color.white)
+            .overlay(Rectangle().stroke(tint, lineWidth: 1.5))
+            .background(face)
     }
 }
 
