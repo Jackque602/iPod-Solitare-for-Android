@@ -121,16 +121,20 @@ private fun GameScreen(s: UiState.Game, vm: GameViewModel) {
     ) {
         val cutout = topCutoutDp()
         val mini = s.settings.miniPlayer
-        val boardHeight = if (mini) maxHeight * MINI_PLAYER_FRACTION else maxHeight
+        // Captured here because the Column and Box below bring their own
+        // scopes, which shadow this BoxWithConstraintsScope.
+        val screenWidth = maxWidth
+        val screenHeight = maxHeight
+        val boardHeight = if (mini) screenHeight * MINI_PLAYER_FRACTION else screenHeight
         // Halving the height makes the play area short and wide, so the
         // same rule that handles landscape picks the compact layout
         // (slim status line, buttons in a side rail) on its own.
-        val mode = layoutModeFor(maxWidth.value, boardHeight.value)
+        val mode = layoutModeFor(screenWidth.value, boardHeight.value)
 
         Column(Modifier.fillMaxSize()) {
             if (mini) {
                 MiniPlayerShade(
-                    height = maxHeight - boardHeight,
+                    height = screenHeight - boardHeight,
                     cutout = cutout,
                     onExpand = { vm.onMiniPlayerChanged(false) },
                 )
@@ -140,8 +144,8 @@ private fun GameScreen(s: UiState.Game, vm: GameViewModel) {
                 // strip already, so the bar does not have to dodge it.
                 val barCutout = if (mini) null else cutout
                 when (mode) {
-                    LayoutMode.TALL -> TallLayout(s, vm, barCutout, maxWidth.value)
-                    LayoutMode.COMPACT -> CompactLayout(s, vm, barCutout, maxWidth.value)
+                    LayoutMode.TALL -> TallLayout(s, vm, barCutout, screenWidth.value)
+                    LayoutMode.COMPACT -> CompactLayout(s, vm, barCutout, screenWidth.value)
                 }
             }
         }
