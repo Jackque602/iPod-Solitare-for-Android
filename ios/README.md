@@ -71,7 +71,10 @@ same rules and the same wire formats:
   deck (`COLOR`), which both platforms now offer
 - Gameplay-data export/import in the **same JSON format**, so a backup
   taken on Android imports here and vice versa
-- The same monochrome card design with four red-suit styles
+- Light / dark / match-system appearance, with the whole board inverting
+- The mini player: a half-height board for one-handed play
+- The win screen's games-played/won/win-rate summary, and the fastest-win
+  and fewest-move leaderboards in Statistics
 
 Platform differences, all deliberate:
 
@@ -79,8 +82,6 @@ Platform differences, all deliberate:
 |---|---|
 | Back button undoes a move | **Shake to undo** (plus the Undo button) |
 | E-Ink mode on by default, with a full-refresh button | "Reduced motion" setting, off by default - iPhone screens are not e-ink |
-| Always light (e-ink) | **Light / dark / match system**, and the whole board inverts in dark mode |
-| Full screen | **Mini player**: keep the game in the bottom half for one-handed play |
 | Hardware QWERTY keyboard with rebindable keys | Same key map for iPad hardware keyboards; rebinding UI is Android-only for now |
 | Widget can be a full-screen Razr cover panel | Widget is a large home-screen widget (iOS has no equivalent panel slot) |
 
@@ -89,11 +90,13 @@ Platform differences, all deliberate:
 Dark mode is a true inversion rather than a second set of artwork: every
 colour comes from `BoardPalette`, so cards become light-on-dark and the
 "inverted red suit" style flips with them - red cards are the light ones
-on a dark board. The widget follows the system appearance.
+on a dark board. Android has the identical palette in
+`ui/theme/Theme.kt`, and its widget repeats the same values in
+`widget/WidgetTheme.kt` because RemoteViews cannot read a Compose theme.
 
 ### Mini player
 
-iOS does not let an iPhone app resize its own window, so the mini player
+Neither platform lets the app resize its own window, so the mini player
 is an in-app mode: the game draws in the bottom half of the screen and
 leaves the top half empty, which puts every pile within thumb reach. The
 halved play area is short and wide, so the board automatically uses the

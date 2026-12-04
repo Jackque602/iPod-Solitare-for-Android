@@ -29,6 +29,12 @@ iOS build lives in [`ios/`](ios/README.md).
   **auto-complete** once nothing is hidden.
 - **Automatic save/restore**: the game persists after every move and
   resumes exactly where it was — without charging the $52 buy-in again.
+- **Light and dark**: the board is two-tone, so dark mode is the same
+  drawing with the tones swapped - no second set of card artwork. Theme
+  follows the phone by default and can be pinned to Light or Dark in
+  Settings; the widget follows the same choice.
+- **Mini player**: keeps the whole board in the bottom half of the screen
+  for one-handed play. Tap the strip above it to go back to full screen.
 - **E-Ink mode (default)**: pure black-on-white UI, zero animations, no
   ripples, no gradients or shadows, stable layouts that only redraw changed
   regions, a coarse-by-default timer, and a manual **full-refresh** button
@@ -52,7 +58,9 @@ iOS build lives in [`ios/`](ios/README.md).
   applies identically.
 - **Statistics**: cumulative score with high/low water marks, wins, losses,
   streaks, moves, time, foundation cards, best/worst/average game score,
-  and per-game history.
+  per-game history, and two leaderboards - your five **fastest wins** and
+  your five **fewest-move wins**. Every win screen also shows games
+  played, games won and your win rate.
 - **Gameplay data export/import**: one JSON file backs up statistics,
   settings, achievements and the deal in progress (with its full undo
   history); import restores it exactly - on the same phone or a

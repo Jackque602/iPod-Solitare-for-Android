@@ -1,11 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Pure white, animation-free window theme for e-ink displays. -->
+    <!-- Animation-free window theme. The background is only visible for
+         the moment before the saved appearance has loaded, so it follows
+         the system (see values-night); the game then draws its own
+         two-tone board edge to edge. The system bars are transparent and
+         their icon tone is set from code to match the board. -->
     <style name="Theme.Solitaire" parent="android:Theme.Material.Light.NoActionBar">
-        <item name="android:windowBackground">@android:color/white</item>
-        <item name="android:statusBarColor">@android:color/white</item>
-        <item name="android:navigationBarColor">@android:color/white</item>
-        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:statusBarColor">@android:color/transparent</item>
+        <item name="android:navigationBarColor">@android:color/transparent</item>
         <item name="android:windowAnimationStyle">@null</item>
         <!-- Let the window extend into the display-cutout strip; the game
              lays its own status bar out around the cameras. -->

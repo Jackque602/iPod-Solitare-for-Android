@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import com.jackque.solitaire.engine.Card
 import com.jackque.solitaire.engine.Suit
 import com.jackque.solitaire.engine.settings.SuitStyle
+import com.jackque.solitaire.ui.theme.LocalBoardPalette
 
 /**
  * All card artwork is original and drawn with plain shapes and text for a
@@ -40,6 +41,9 @@ import com.jackque.solitaire.engine.settings.SuitStyle
  *  - FILLED:  every suit solid (for regular LCDs)
  *  - COLOR:   a traditional deck with red hearts and diamonds (for colour
  *             screens; on a 1-bit panel red renders as a lighter grey)
+ *
+ * Every colour comes from the board palette, so the whole design inverts
+ * in dark mode instead of needing a second set of drawings.
  */
 object CardDesign {
     val corner = RoundedCornerShape(8)
@@ -58,34 +62,29 @@ private fun isBadged(suit: Suit, style: SuitStyle): Boolean =
 private fun isHollow(suit: Suit, style: SuitStyle): Boolean =
     style == SuitStyle.OUTLINE && suit.isRed
 
-/** Traditional playing-card red, dark enough to stay legible on e-ink. */
-val TraditionalRed = Color(0xFFC00014)
-
-/** The ink a glyph is drawn in: red only in the COLOR style. */
-private fun glyphInk(suit: Suit, style: SuitStyle, default: Color): Color =
-    if (style == SuitStyle.COLOR && suit.isRed) TraditionalRed else default
-
 @Composable
-private fun SuitGlyph(
+internal fun SuitGlyph(
     suit: Suit,
     style: SuitStyle,
     size: TextUnit,
-    ink: Color = Color.Black,
+    ink: Color? = null,
     bold: Boolean = true,
 ) {
+    val palette = LocalBoardPalette.current
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     val text = suitText(suit, style)
+    val resolved = ink ?: palette.suitInk(suit, style)
     when {
         isBadged(suit, style) -> {
             Box(
                 modifier = Modifier
-                    .background(Color.Black, RoundedCornerShape(25))
+                    .background(palette.ink, RoundedCornerShape(25))
                     .padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = text,
-                    color = Color.White,
+                    color = palette.cardFace,
                     fontSize = size,
                     fontWeight = weight,
                     maxLines = 1,
@@ -99,7 +98,7 @@ private fun SuitGlyph(
             Text(
                 text = text,
                 style = TextStyle(
-                    color = ink,
+                    color = resolved,
                     fontSize = size,
                     fontWeight = weight,
                     drawStyle = Stroke(width = strokeWidth),
@@ -109,7 +108,7 @@ private fun SuitGlyph(
         }
         else -> Text(
             text = text,
-            color = glyphInk(suit, style, ink),
+            color = resolved,
             fontSize = size,
             fontWeight = weight,
             maxLines = 1,
@@ -128,22 +127,20 @@ fun CardFace(
     val rankSize = (width.value * 0.34f).sp
     val smallSuit = (width.value * 0.30f).sp
     val bigSuit = (width.value * 0.52f).sp
-    // In the INVERTED style the entire red card face is filled black with
-    // white markings. A thin white rim stays between the fill and the card
-    // border so stacked cards and the black cursor outline remain visible.
+    // In the INVERTED style the whole red card face is filled with ink and
+    // the markings are drawn in the face colour - so in dark mode it turns
+    // into a light card among dark ones. A thin rim of the face colour
+    // keeps stacked cards and the cursor outline visible either way.
+    val palette = LocalBoardPalette.current
     val invertedCard = suitStyle == SuitStyle.INVERTED && card.isRed
-    val ink = when {
-        invertedCard -> Color.White
-        suitStyle == SuitStyle.COLOR && card.isRed -> TraditionalRed
-        else -> Color.Black
-    }
+    val ink = palette.cardInk(card, suitStyle)
     Box(
         modifier = modifier
             .width(width)
             .height(height)
             .clip(CardDesign.corner)
-            .background(Color.White)
-            .border(1.5.dp, Color.Black, CardDesign.corner),
+            .background(palette.cardFace)
+            .border(1.5.dp, palette.ink, CardDesign.corner),
     ) {
         if (invertedCard) {
             Box(
@@ -151,7 +148,7 @@ fun CardFace(
                     .fillMaxSize()
                     .padding(2.5.dp)
                     .clip(RoundedCornerShape(15))
-                    .background(Color.Black),
+                    .background(palette.ink),
             )
         }
         Column(
@@ -180,20 +177,21 @@ fun CardFace(
 /** Face-down card: a diagonal-hatch pattern, readable at 1-bit depth. */
 @Composable
 fun CardBack(width: Dp, height: Dp, modifier: Modifier = Modifier) {
+    val palette = LocalBoardPalette.current
     Box(
         modifier = modifier
             .width(width)
             .height(height)
             .clip(CardDesign.corner)
-            .background(Color.White)
-            .border(1.5.dp, Color.Black, CardDesign.corner),
+            .background(palette.cardFace)
+            .border(1.5.dp, palette.ink, CardDesign.corner),
     ) {
         Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
             val step = 7.dp.toPx()
             var x = -size.height
             while (x < size.width) {
                 drawLine(
-                    color = Color.Black,
+                    color = palette.ink,
                     start = Offset(x, size.height),
                     end = Offset(x + size.height, 0f),
                     strokeWidth = 1.2.dp.toPx(),
@@ -212,19 +210,20 @@ fun EmptySlot(
     label: String = "",
     modifier: Modifier = Modifier,
 ) {
+    val palette = LocalBoardPalette.current
     Box(
         modifier = modifier
             .width(width)
             .height(height)
             .clip(CardDesign.corner)
-            .background(Color.White)
-            .border(1.dp, Color.Black, CardDesign.corner),
+            .background(palette.surface)
+            .border(1.dp, palette.ink, CardDesign.corner),
         contentAlignment = Alignment.Center,
     ) {
         if (label.isNotEmpty()) {
             Text(
                 text = label,
-                color = Color.Black,
+                color = palette.ink,
                 fontSize = (width.value * 0.4f).sp,
                 fontWeight = FontWeight.Light,
             )

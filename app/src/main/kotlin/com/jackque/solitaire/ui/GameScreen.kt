@@ -26,6 +26,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -64,6 +65,7 @@ import com.jackque.solitaire.engine.GameState
 import com.jackque.solitaire.engine.input.Cursor
 import com.jackque.solitaire.engine.input.Selection
 import com.jackque.solitaire.engine.input.Zone
+import com.jackque.solitaire.ui.theme.LocalBoardPalette
 import com.jackque.solitaire.ui.theme.EButton
 import com.jackque.solitaire.ui.theme.tap
 import kotlinx.coroutines.delay
@@ -76,8 +78,9 @@ internal fun keyNameOf(event: KeyEvent): String =
 @Composable
 fun SolitaireApp(vm: GameViewModel) {
     val ui by vm.ui.collectAsStateWithLifecycle()
+    val palette = LocalBoardPalette.current
     when (val s = ui) {
-        is UiState.Loading -> Box(Modifier.fillMaxSize().background(Color.White))
+        is UiState.Loading -> Box(Modifier.fillMaxSize().background(palette.surface))
         is UiState.Game -> {
             GameScreen(s, vm)
             AppDialogs(s, vm)
@@ -104,10 +107,11 @@ private fun GameScreen(s: UiState.Game, vm: GameViewModel) {
     // display's camera lenses) is left blank, and the board starts
     // below whatever part of the cutout the bar does not cover. Side and
     // bottom insets still pad the content normally.
+    val palette = LocalBoardPalette.current
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color.White)
+            .background(palette.surface)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
             .focusRequester(focusRequester)
             .focusable()
@@ -116,10 +120,69 @@ private fun GameScreen(s: UiState.Game, vm: GameViewModel) {
             },
     ) {
         val cutout = topCutoutDp()
-        when (layoutModeFor(maxWidth.value, maxHeight.value)) {
-            LayoutMode.TALL -> TallLayout(s, vm, cutout, maxWidth.value)
-            LayoutMode.COMPACT -> CompactLayout(s, vm, cutout, maxWidth.value)
+        val mini = s.settings.miniPlayer
+        val boardHeight = if (mini) maxHeight * MINI_PLAYER_FRACTION else maxHeight
+        // Halving the height makes the play area short and wide, so the
+        // same rule that handles landscape picks the compact layout
+        // (slim status line, buttons in a side rail) on its own.
+        val mode = layoutModeFor(maxWidth.value, boardHeight.value)
+
+        Column(Modifier.fillMaxSize()) {
+            if (mini) {
+                MiniPlayerShade(
+                    height = maxHeight - boardHeight,
+                    cutout = cutout,
+                    onExpand = { vm.onMiniPlayerChanged(false) },
+                )
+            }
+            Box(Modifier.fillMaxWidth().height(boardHeight)) {
+                // In mini-player mode the board sits below the cutout
+                // strip already, so the bar does not have to dodge it.
+                val barCutout = if (mini) null else cutout
+                when (mode) {
+                    LayoutMode.TALL -> TallLayout(s, vm, barCutout, maxWidth.value)
+                    LayoutMode.COMPACT -> CompactLayout(s, vm, barCutout, maxWidth.value)
+                }
+            }
         }
+    }
+}
+
+/** How much of the screen the board keeps in mini-player mode. */
+private const val MINI_PLAYER_FRACTION = 0.5f
+
+/**
+ * The empty strip above the board in mini-player mode: the game reserves
+ * the top of the screen so every pile stays within thumb reach. Tapping
+ * it goes back to full screen.
+ */
+@Composable
+private fun MiniPlayerShade(height: Dp, cutout: TopCutout?, onExpand: () -> Unit) {
+    val palette = LocalBoardPalette.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .background(palette.surface)
+            .tap(onClick = onExpand)
+            .testTag("mini_player_shade"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Bottom,
+    ) {
+        Spacer(Modifier.height((cutout?.heightDp ?: 0f).dp))
+        Spacer(Modifier.weight(1f))
+        Box(
+            Modifier
+                .width(44.dp)
+                .height(5.dp)
+                .background(palette.muted, RoundedCornerShape(50)),
+        )
+        Text(
+            text = "Tap to expand",
+            color = palette.muted,
+            fontSize = 12.sp,
+            modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
+        )
     }
 }
 
@@ -235,10 +298,11 @@ private fun CompactStatusBar(s: UiState.Game, cutout: TopCutout?, widthDp: Float
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        val palette = LocalBoardPalette.current
         Text(
             text = moneyText(s.bank),
             modifier = Modifier.testTag("bank"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 16.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -248,7 +312,7 @@ private fun CompactStatusBar(s: UiState.Game, cutout: TopCutout?, widthDp: Float
                 if (s.timerText.isNotEmpty()) append("  ·  ${s.timerText}")
             },
             modifier = Modifier.testTag("message"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 13.sp,
             maxLines = 1,
         )
@@ -312,33 +376,34 @@ private fun StatusBar(s: UiState.Game, vm: GameViewModel, cutout: TopCutout?, wi
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
+        val palette = LocalBoardPalette.current
         Text(
             text = moneyText(s.bank),
             modifier = Modifier.testTag("bank"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 19.sp,
             fontWeight = FontWeight.Bold,
         )
         Text(
             text = "Moves ${s.state.moveCount}",
             modifier = Modifier.testTag("moves"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 15.sp,
         )
         Text(
             text = s.timerText,
             modifier = Modifier.testTag("timer"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 15.sp,
         )
         Box(
             modifier = Modifier
                 .testTag("menu")
-                .border(1.5.dp, Color.Black)
+                .border(1.5.dp, palette.ink)
                 .tap { vm.openDialog(DialogState.Menu) }
                 .padding(horizontal = 12.dp, vertical = 6.dp),
         ) {
-            Text("Menu", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+            Text("Menu", color = palette.ink, fontSize = 15.sp, fontWeight = FontWeight.Medium)
         }
     }
 }
@@ -355,7 +420,7 @@ private fun MessageLine(message: String?) {
         Text(
             text = message ?: "",
             modifier = Modifier.testTag("message"),
-            color = Color.Black,
+            color = LocalBoardPalette.current.ink,
             fontSize = 13.sp,
             maxLines = 1,
         )
@@ -366,13 +431,13 @@ private fun MessageLine(message: String?) {
 // Board
 // ----------------------------------------------------------------------
 
-private fun Modifier.cursorHighlight(show: Boolean): Modifier =
-    if (show) border(3.dp, Color.Black, CardDesign.corner) else this
+private fun Modifier.cursorHighlight(show: Boolean, ink: Color): Modifier =
+    if (show) border(3.dp, ink, CardDesign.corner) else this
 
-private fun Modifier.selectionHighlight(show: Boolean): Modifier =
+private fun Modifier.selectionHighlight(show: Boolean, ink: Color): Modifier =
     if (!show) this else drawBehind {
         drawRoundRect(
-            color = Color.Black,
+            color = ink,
             style = Stroke(
                 width = 3.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 8f)),
@@ -384,6 +449,7 @@ private fun Modifier.selectionHighlight(show: Boolean): Modifier =
 @Composable
 private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap: Dp) {
     val state = s.state
+    val palette = LocalBoardPalette.current
     Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
         // Foundations (the "ace shelf") on the left, aligned with tableau 0..3.
         val sel = s.selection
@@ -394,8 +460,8 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
             Box(
                 modifier = Modifier
                     .testTag("foundation$f")
-                    .cursorHighlight(isCursor)
-                    .selectionHighlight(isSelected)
+                    .cursorHighlight(ink = palette.ink, show = isCursor)
+                    .selectionHighlight(ink = palette.ink, show = isSelected)
                     .tap { vm.onZoneTap(Cursor(Zone.FOUNDATION, f)) },
             ) {
                 if (top != null) {
@@ -412,7 +478,7 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
         Box(
             modifier = Modifier
                 .testTag("stock")
-                .cursorHighlight(stockCursor)
+                .cursorHighlight(ink = palette.ink, show = stockCursor)
                 .tap { vm.onZoneTap(Cursor(Zone.STOCK)) },
         ) {
             if (state.stock.isNotEmpty()) {
@@ -422,9 +488,9 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
                         text = "${state.stock.size}",
                         modifier = Modifier
                             .align(Alignment.Center)
-                            .background(Color.White)
+                            .background(palette.cardFace)
                             .padding(horizontal = 3.dp),
-                        color = Color.Black,
+                        color = palette.ink,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -440,8 +506,8 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
         Box(
             modifier = Modifier
                 .testTag("waste")
-                .cursorHighlight(wasteCursor)
-                .selectionHighlight(wasteSelected)
+                .cursorHighlight(ink = palette.ink, show = wasteCursor)
+                .selectionHighlight(ink = palette.ink, show = wasteSelected)
                 .combinedClickable(
                     interactionSource = null,
                     indication = null,
@@ -467,6 +533,7 @@ private fun TableauColumn(
     cardH: Dp,
     available: Dp,
 ) {
+    val palette = LocalBoardPalette.current
     val cards = s.state.tableau[col]
     val downStep = cardH * 0.18f
     val upStep = cardH * 0.34f
@@ -486,7 +553,7 @@ private fun TableauColumn(
             EmptySlot(
                 cardW, cardH,
                 modifier = Modifier
-                    .cursorHighlight(cursorHere)
+                    .cursorHighlight(ink = palette.ink, show = cursorHere)
                     .tap { vm.onZoneTap(Cursor(Zone.TABLEAU, col)) },
             )
         } else {
@@ -499,8 +566,8 @@ private fun TableauColumn(
                     i >= selection.cardIndex
                 val base = Modifier
                     .offset(y = y)
-                    .cursorHighlight(cursorHere && i == cursorCardIndex)
-                    .selectionHighlight(isSelected)
+                    .cursorHighlight(ink = palette.ink, show = cursorHere && i == cursorCardIndex)
+                    .selectionHighlight(ink = palette.ink, show = isSelected)
                 if (card.faceUp) {
                     CardFace(
                         card, cardW, cardH, s.settings.suitStyle,
@@ -571,13 +638,15 @@ private fun BottomBar(s: UiState.Game, vm: GameViewModel) {
 }
 
 /**
- * E-ink ghosting eraser: drives the panel through two full black->white
- * inversion cycles (the same waveform trick e-readers use), ending on a
- * white frame so the panel settles clean before the game repaints.
- * Deliberately hard cuts - no fade animation.
+ * E-ink ghosting eraser: drives the panel through two full inversion
+ * cycles (the same waveform trick e-readers use), ending on a frame of
+ * the board's own background so the panel settles clean before the game
+ * repaints. In dark mode the two frames swap round, which erases
+ * ghosting just the same. Deliberately hard cuts - no fade animation.
  */
 @Composable
 private fun FullRefreshOverlay(pulse: Int) {
+    val palette = LocalBoardPalette.current
     var phase by remember { mutableStateOf(0) }
     LaunchedEffect(pulse) {
         if (pulse > 0) {
@@ -591,7 +660,7 @@ private fun FullRefreshOverlay(pulse: Int) {
         }
     }
     when (phase) {
-        1 -> Box(Modifier.fillMaxSize().background(Color.Black).testTag("refresh_overlay"))
-        2 -> Box(Modifier.fillMaxSize().background(Color.White).testTag("refresh_overlay"))
+        1 -> Box(Modifier.fillMaxSize().background(palette.ink).testTag("refresh_overlay"))
+        2 -> Box(Modifier.fillMaxSize().background(palette.surface).testTag("refresh_overlay"))
     }
 }

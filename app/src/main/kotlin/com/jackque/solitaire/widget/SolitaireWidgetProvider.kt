@@ -104,9 +104,28 @@ class SolitaireWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
+        /** Text views whose colour follows the board's ink. */
+        private val TEXT_IDS = intArrayOf(
+            R.id.widget_status,
+            R.id.widget_message,
+            R.id.widget_btn_undo,
+            R.id.widget_btn_auto,
+            R.id.widget_btn_new,
+        )
+
+        /** Chips whose outline follows the board's ink. */
+        private val BUTTON_IDS = intArrayOf(
+            R.id.widget_btn_undo,
+            R.id.widget_btn_auto,
+            R.id.widget_btn_new,
+        )
+
         private suspend fun render(context: Context, manager: AppWidgetManager, ids: IntArray) {
             val store = DataStoreSolitaireStore(context)
             val stats = store.loadStatistics()
+            val settings = store.loadSettings()
+            val theme = WidgetTheme.of(settings.appearance, context)
+            val style = BoardRenderer.Style(theme, settings.suitStyle)
             val saved = store.loadSavedGame()
             val game = saved?.let { KlondikeGame.restore(it) }
             val selection = if (game == null) null else WidgetPlay.sanitize(
@@ -127,6 +146,11 @@ class SolitaireWidgetProvider : AppWidgetProvider() {
                 val tableauH = ((heightDp - 46) * density - cardH).toInt().coerceAtLeast(cardH)
 
                 val views = RemoteViews(context.packageName, R.layout.widget_board)
+                // The layout's colours are the light ones; re-tint every
+                // piece of chrome so the panel matches the app's theme.
+                views.setInt(R.id.widget_root, "setBackgroundResource", theme.backgroundRes)
+                TEXT_IDS.forEach { views.setTextColor(it, theme.ink) }
+                BUTTON_IDS.forEach { views.setInt(it, "setBackgroundResource", theme.buttonRes) }
                 views.setOnClickPendingIntent(R.id.widget_status, openAppIntent(context))
                 views.setOnClickPendingIntent(R.id.widget_btn_undo, tapIntent(context, WidgetGame.TOKEN_UNDO))
                 views.setOnClickPendingIntent(R.id.widget_btn_auto, tapIntent(context, WidgetGame.TOKEN_AUTO))
@@ -169,21 +193,23 @@ class SolitaireWidgetProvider : AppWidgetProvider() {
                         views.setImageViewBitmap(
                             viewId,
                             BoardRenderer.topCardBitmap(
-                                state.foundations[f].lastOrNull(), "A", sel, cellW, cardH,
+                                state.foundations[f].lastOrNull(), "A", sel, cellW, cardH, style,
                             ),
                         )
                         views.setOnClickPendingIntent(viewId, tapIntent(context, "f$f"))
                     }
                     views.setImageViewBitmap(
                         R.id.widget_stock,
-                        BoardRenderer.stockBitmap(state.stock.size, state.waste.isNotEmpty(), cellW, cardH),
+                        BoardRenderer.stockBitmap(
+                            state.stock.size, state.waste.isNotEmpty(), cellW, cardH, style,
+                        ),
                     )
                     views.setOnClickPendingIntent(R.id.widget_stock, tapIntent(context, "stock"))
                     views.setImageViewBitmap(
                         R.id.widget_waste,
                         BoardRenderer.topCardBitmap(
                             state.waste.lastOrNull(), "",
-                            selection?.zone == Zone.WASTE, cellW, cardH,
+                            selection?.zone == Zone.WASTE, cellW, cardH, style,
                         ),
                     )
                     views.setOnClickPendingIntent(R.id.widget_waste, tapIntent(context, "waste"))
@@ -198,7 +224,9 @@ class SolitaireWidgetProvider : AppWidgetProvider() {
                             ?.cardIndex
                         views.setImageViewBitmap(
                             viewId,
-                            BoardRenderer.columnBitmap(state.tableau[col], selectedFrom, cellW, tableauH),
+                            BoardRenderer.columnBitmap(
+                                state.tableau[col], selectedFrom, cellW, tableauH, style,
+                            ),
                         )
                         views.setOnClickPendingIntent(viewId, tapIntent(context, "t$col"))
                     }

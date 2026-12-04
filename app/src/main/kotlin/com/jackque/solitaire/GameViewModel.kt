@@ -16,6 +16,7 @@ import com.jackque.solitaire.engine.input.KeyAction
 import com.jackque.solitaire.engine.input.Navigator
 import com.jackque.solitaire.engine.input.Selection
 import com.jackque.solitaire.engine.input.Zone
+import com.jackque.solitaire.engine.settings.Appearance
 import com.jackque.solitaire.engine.settings.AppSettings
 import com.jackque.solitaire.engine.settings.SuitStyle
 import com.jackque.solitaire.engine.settings.TimerDetail
@@ -288,6 +289,12 @@ class GameViewModel(
     }
 
     fun onEInkModeChanged(enabled: Boolean) = updateSettings { it.copy(eInkMode = enabled) }
+
+    fun onAppearanceChanged(appearance: Appearance) =
+        updateSettings { it.copy(appearance = appearance) }
+
+    /** Half-height board for one-handed play; the strip above it expands again. */
+    fun onMiniPlayerChanged(enabled: Boolean) = updateSettings { it.copy(miniPlayer = enabled) }
 
     fun onSuitStyleChanged(style: SuitStyle) = updateSettings { it.copy(suitStyle = style) }
 

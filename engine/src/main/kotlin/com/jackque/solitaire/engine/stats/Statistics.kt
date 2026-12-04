@@ -56,6 +56,25 @@ data class Statistics(
         get() = if (gamesCompleted == 0) null else sumGameScores.toDouble() / gamesCompleted
 
     /**
+     * The quickest wins on record, fastest first.
+     *
+     * Both leaderboards read [history], which keeps the most recent
+     * [HISTORY_LIMIT] completed games, so they cover recent play rather
+     * than all time. Ties break towards the older game, so a record has
+     * to be beaten outright to be displaced.
+     */
+    fun fastestWins(limit: Int = 5): List<CompletedGame> =
+        rankedWins(limit, compareBy({ it.durationSeconds }, { it.timestampMillis }))
+
+    /** The wins played in the fewest moves, fewest first. */
+    fun fewestMoveWins(limit: Int = 5): List<CompletedGame> =
+        rankedWins(limit, compareBy({ it.moves }, { it.timestampMillis }))
+
+    private fun rankedWins(limit: Int, order: Comparator<CompletedGame>): List<CompletedGame> =
+        if (limit <= 0) emptyList()
+        else history.filter { it.won }.sortedWith(order).take(limit)
+
+    /**
      * Apply a money delta (deal buy-in, foundation move or undo) to the
      * bank. [foundationCardsDelta] is +1 when a card landed on a foundation,
      * -1 when one left (including via undo), 0 otherwise.

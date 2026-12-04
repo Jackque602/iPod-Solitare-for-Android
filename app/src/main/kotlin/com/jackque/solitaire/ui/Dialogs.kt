@@ -33,7 +33,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.key.KeyEventType
@@ -43,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
@@ -57,10 +57,13 @@ import com.jackque.solitaire.engine.achievements.AchievementId
 import com.jackque.solitaire.engine.achievements.Achievements
 import com.jackque.solitaire.engine.achievements.AchievementsState
 import com.jackque.solitaire.engine.input.KeyAction
+import com.jackque.solitaire.engine.settings.Appearance
 import com.jackque.solitaire.engine.settings.SuitStyle
 import com.jackque.solitaire.engine.settings.TimerDetail
 import com.jackque.solitaire.engine.stats.Statistics
+import com.jackque.solitaire.engine.stats.CompletedGame
 import com.jackque.solitaire.ui.theme.EButton
+import com.jackque.solitaire.ui.theme.LocalBoardPalette
 import com.jackque.solitaire.ui.theme.tap
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -84,7 +87,8 @@ fun AppDialogs(s: UiState.Game, vm: GameViewModel) {
 }
 
 /**
- * Shared dialog frame: white panel, black border, no scrim animation.
+ * Shared dialog frame: a panel in the board's own two tones, with a thick
+ * border and no scrim animation.
  * Hardware keys bubble to the ViewModel so MENU/CANCEL close the dialog
  * and key-capture works; [interceptKeys] is off for text entry.
  */
@@ -99,6 +103,7 @@ private fun DialogShell(
         onDismissRequest = vm::closeDialog,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
+        val palette = LocalBoardPalette.current
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
         val keyModifier = if (interceptKeys) {
@@ -112,15 +117,15 @@ private fun DialogShell(
             modifier = Modifier
                 .widthIn(min = 280.dp, max = 380.dp)
                 .heightIn(max = 560.dp)
-                .background(Color.White)
-                .border(2.dp, Color.Black)
+                .background(palette.surface)
+                .border(2.dp, palette.ink)
                 .then(keyModifier)
                 .focusRequester(focusRequester)
                 .focusable()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(title, color = Color.Black, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = palette.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
             content()
         }
@@ -177,7 +182,7 @@ private fun SettingRow(labelText: String, value: String, onClick: () -> Unit) {
         Text(
             text = labelText,
             modifier = Modifier.weight(1f),
-            color = Color.Black,
+            color = LocalBoardPalette.current.ink,
             fontSize = 15.sp,
         )
         EButton(text = value, onClick = onClick)
@@ -188,6 +193,18 @@ private fun SettingRow(labelText: String, value: String, onClick: () -> Unit) {
 private fun SettingsDialog(s: UiState.Game, vm: GameViewModel) {
     DialogShell(vm, "Settings") {
         val st = s.settings
+        SettingRow("Theme", st.appearance.label) {
+            val next = Appearance.entries[(st.appearance.ordinal + 1) % Appearance.entries.size]
+            vm.onAppearanceChanged(next)
+        }
+        SettingRow("Mini player", if (st.miniPlayer) "On" else "Off") {
+            vm.onMiniPlayerChanged(!st.miniPlayer)
+        }
+        Caption(
+            "Mini player keeps the game in the bottom half of the screen for " +
+                "one-handed play. Tap the strip above it to go back to full screen.",
+        )
+        Spacer(Modifier.height(6.dp))
         SettingRow("E-Ink mode", if (st.eInkMode) "On" else "Off") {
             vm.onEInkModeChanged(!st.eInkMode)
         }
@@ -218,9 +235,57 @@ private fun hms(totalSeconds: Long): String {
 
 @Composable
 private fun StatRow(labelText: String, value: String) {
+    val palette = LocalBoardPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-        Text(labelText, Modifier.weight(1f), color = Color.Black, fontSize = 14.sp)
-        Text(value, color = Color.Black, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(labelText, Modifier.weight(1f), color = palette.ink, fontSize = 14.sp)
+        Text(value, color = palette.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+    }
+}
+
+/** Section heading inside a dialog. */
+@Composable
+private fun SectionHeading(text: String) {
+    Text(
+        text = text,
+        color = LocalBoardPalette.current.ink,
+        fontSize = 15.sp,
+        fontWeight = FontWeight.Bold,
+    )
+}
+
+/** Small print: explanations and dates. */
+@Composable
+private fun Caption(text: String, fontSize: TextUnit = 12.sp) {
+    Text(text = text, color = LocalBoardPalette.current.muted, fontSize = fontSize)
+}
+
+/**
+ * One row of a leaderboard: rank, the value it is ranked on, then the
+ * other figure and the date. Mirrors the iOS board exactly.
+ */
+@Composable
+private fun LeaderboardRow(rank: Int, value: String, detail: String, game: CompletedGame) {
+    val palette = LocalBoardPalette.current
+    val dateFormat = remember { SimpleDateFormat("MM-dd HH:mm", Locale.US) }
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = "$rank",
+            modifier = Modifier.width(16.dp),
+            color = palette.muted,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+        )
+        Text(
+            text = value,
+            modifier = Modifier.weight(1f),
+            color = palette.ink,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+        )
+        Caption(detail + "  ·  " + dateFormat.format(Date(game.timestampMillis)), 11.sp)
     }
 }
 
@@ -285,9 +350,40 @@ private fun StatsDialog(s: UiState.Game, vm: GameViewModel) {
         StatRow("Best game score", stats.bestGameScore?.let { money(it) } ?: "—")
         StatRow("Worst game score", stats.worstGameScore?.let { money(it) } ?: "—")
         StatRow("Average game score", stats.averageGameScore?.let { "%.1f".format(it) } ?: "—")
+        val fastest = stats.fastestWins()
+        val fewestMoves = stats.fewestMoveWins()
+        if (fastest.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            SectionHeading("Fastest wins")
+            fastest.forEachIndexed { index, game ->
+                LeaderboardRow(
+                    rank = index + 1,
+                    value = hms(game.durationSeconds),
+                    detail = "${game.moves} moves",
+                    game = game,
+                )
+            }
+        }
+        if (fewestMoves.isNotEmpty()) {
+            Spacer(Modifier.height(8.dp))
+            SectionHeading("Fewest moves to win")
+            fewestMoves.forEachIndexed { index, game ->
+                LeaderboardRow(
+                    rank = index + 1,
+                    value = "${game.moves} moves",
+                    detail = hms(game.durationSeconds),
+                    game = game,
+                )
+            }
+            Spacer(Modifier.height(4.dp))
+            Caption(
+                "Both boards cover the ${Statistics.HISTORY_LIMIT} most recent " +
+                    "completed games your history keeps.",
+            )
+        }
         if (stats.history.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
-            Text("Recent games", color = Color.Black, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            SectionHeading("Recent games")
             val dateFormat = remember { SimpleDateFormat("MM-dd HH:mm", Locale.US) }
             stats.history.take(10).forEach { game ->
                 Text(
@@ -299,17 +395,15 @@ private fun StatsDialog(s: UiState.Game, vm: GameViewModel) {
                         append("  ·  ")
                         append(dateFormat.format(Date(game.timestampMillis)))
                     },
-                    color = Color.Black,
+                    color = LocalBoardPalette.current.ink,
                     fontSize = 12.sp,
                 )
             }
         }
         Spacer(Modifier.height(8.dp))
-        Text(
+        Caption(
             "Export saves statistics, settings and the deal in progress " +
                 "to a file; import replaces them with a previously exported file.",
-            color = Color.Black,
-            fontSize = 12.sp,
         )
         Spacer(Modifier.height(6.dp))
         MenuItem("Export Gameplay Data…") { exportLauncher.launch("solitaire-backup.json") }
@@ -323,6 +417,7 @@ private fun money(value: Int): String = if (value < 0) "-$${-value}" else "+$$va
 @Composable
 private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
     DialogShell(vm, "Achievements") {
+        val palette = LocalBoardPalette.current
         val achievements = s.stats.achievements
         val dateFormat = remember { SimpleDateFormat("yyyy-MM-dd", Locale.US) }
         AchievementId.entries.forEach { id ->
@@ -338,7 +433,7 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
                     Text(
                         text = id.title,
                         modifier = Modifier.weight(1f),
-                        color = Color.Black,
+                        color = palette.ink,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -349,20 +444,16 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
                                 "${achievements.aceConfigurationsSeen.size} / ${AchievementsState.ACE_CONFIGURATION_TOTAL}"
                             else -> "Not yet"
                         },
-                        color = Color.Black,
+                        color = palette.ink,
                         fontSize = 12.sp,
                         fontWeight = if (unlockedAt != null) FontWeight.Bold else FontWeight.Normal,
                     )
                 }
-                Text(
-                    text = id.description,
-                    color = Color.Black,
-                    fontSize = 12.sp,
-                )
+                Caption(id.description)
                 if (isGrandTour) {
                     Text(
                         text = "Tap to see all 24 arrangements",
-                        color = Color.Black,
+                        color = palette.ink,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -374,24 +465,34 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
     }
 }
 
-/** One suit symbol; red suits get the same inverted badge as on the cards. */
+/**
+ * One suit symbol. With a colour deck the red suits are simply red; in
+ * every monochrome style they get an inverted badge, which is what keeps
+ * them apart on a 1-bit panel.
+ */
 @Composable
-private fun SuitMark(suit: Suit) {
-    if (suit.isRed) {
+private fun SuitMark(suit: Suit, style: SuitStyle) {
+    val palette = LocalBoardPalette.current
+    if (suit.isRed && style != SuitStyle.COLOR) {
         Box(
             modifier = Modifier
                 .padding(horizontal = 1.dp)
-                .background(Color.Black, RoundedCornerShape(30))
+                .background(palette.ink, RoundedCornerShape(30))
                 .padding(horizontal = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
-            Text("${suit.symbol}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(
+                text = "${suit.symbol}",
+                color = palette.surface,
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+            )
         }
     } else {
         Text(
             "${suit.symbol}",
             modifier = Modifier.padding(horizontal = 1.dp),
-            color = Color.Black,
+            color = palette.suitInk(suit, style),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -400,13 +501,14 @@ private fun SuitMark(suit: Suit) {
 
 /** One of the 24 foundation arrangements: solid + check when collected. */
 @Composable
-private fun ConfigurationTile(code: String, done: Boolean) {
+private fun ConfigurationTile(code: String, done: Boolean, style: SuitStyle) {
+    val palette = LocalBoardPalette.current
     val border = if (done) {
-        Modifier.border(2.dp, Color.Black)
+        Modifier.border(2.dp, palette.ink)
     } else {
         Modifier.drawBehind {
             drawRect(
-                color = Color.Black,
+                color = palette.muted,
                 style = Stroke(
                     width = 1.dp.toPx(),
                     pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)),
@@ -421,10 +523,10 @@ private fun ConfigurationTile(code: String, done: Boolean) {
             .padding(horizontal = 5.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        code.forEach { letter -> SuitMark(Suit.fromLetter(letter)) }
+        code.forEach { letter -> SuitMark(Suit.fromLetter(letter), style) }
         Text(
             text = if (done) " ✓" else "  ",
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -434,31 +536,33 @@ private fun ConfigurationTile(code: String, done: Boolean) {
 @Composable
 private fun GrandTourDialog(s: UiState.Game, vm: GameViewModel) {
     DialogShell(vm, "Grand Tour") {
+        val palette = LocalBoardPalette.current
+        val style = s.settings.suitStyle
         val seen = s.stats.achievements.aceConfigurationsSeen
         Text(
             "${seen.size} / ${AchievementsState.ACE_CONFIGURATION_TOTAL} arrangements collected",
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
         )
         Spacer(Modifier.height(4.dp))
-        Text(
+        Caption(
             "Each tile is a final foundation order, left to right. " +
                 "Solid tiles with a check are collected; dashed tiles are still needed.",
-            color = Color.Black,
-            fontSize = 12.sp,
         )
         Spacer(Modifier.height(8.dp))
         val all = remember { Achievements.allFoundationConfigurations() }
         all.chunked(6).forEach { group ->
             // Six arrangements per leading suit, shown as a labeled section.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Aces led by ", color = Color.Black, fontSize = 12.sp)
-                SuitMark(Suit.fromLetter(group.first().first()))
+                Text("Aces led by ", color = palette.ink, fontSize = 12.sp)
+                SuitMark(Suit.fromLetter(group.first().first()), style)
             }
             group.chunked(3).forEach { row ->
                 Row {
-                    row.forEach { code -> ConfigurationTile(code, done = code in seen) }
+                    row.forEach { code ->
+                        ConfigurationTile(code, done = code in seen, style = style)
+                    }
                 }
             }
             Spacer(Modifier.height(6.dp))
@@ -474,7 +578,7 @@ private fun ControlsDialog(s: UiState.Game, vm: GameViewModel) {
         Text(
             "Move the cursor over a pile, select it, then select a destination. " +
                 "On the tableau, UP extends the picked-up run before leaving the column.",
-            color = Color.Black,
+            color = LocalBoardPalette.current.ink,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(8.dp))
@@ -493,7 +597,7 @@ private fun RebindDialog(s: UiState.Game, vm: GameViewModel, d: DialogState.Rebi
         DialogShell(vm, "Press a key") {
             Text(
                 "Press the key to use for:\n${d.capturing.label}",
-                color = Color.Black,
+                color = LocalBoardPalette.current.ink,
                 fontSize = 15.sp,
             )
             Spacer(Modifier.height(10.dp))
@@ -508,11 +612,14 @@ private fun RebindDialog(s: UiState.Game, vm: GameViewModel, d: DialogState.Rebi
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
-                    Text(action.label, color = Color.Black, fontSize = 14.sp)
                     Text(
-                        s.settings.keyBindings.keysFor(action).joinToString(" / ").ifEmpty { "unbound" },
-                        color = Color.Black,
-                        fontSize = 12.sp,
+                        text = action.label,
+                        color = LocalBoardPalette.current.ink,
+                        fontSize = 14.sp,
+                    )
+                    Caption(
+                        s.settings.keyBindings.keysFor(action).joinToString(" / ")
+                            .ifEmpty { "unbound" },
                     )
                 }
                 EButton("Set") { vm.onStartRebind(action) }
@@ -529,10 +636,11 @@ private fun RebindDialog(s: UiState.Game, vm: GameViewModel, d: DialogState.Rebi
 @Composable
 private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
     DialogShell(vm, "New Game From Seed", interceptKeys = false) {
+        val palette = LocalBoardPalette.current
         Text(
             "Current deal seed: ${s.state.seed}\n" +
                 "The same seed always deals the same game. Starting a new deal costs \$52.",
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(10.dp))
@@ -541,7 +649,7 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.5.dp, Color.Black)
+                .border(1.5.dp, palette.ink)
                 .padding(10.dp),
         ) {
             BasicTextField(
@@ -550,14 +658,14 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
                     text = input.filter { it.isDigit() || it == '-' }
                     error = false
                 },
-                textStyle = TextStyle(color = Color.Black, fontSize = 16.sp),
+                textStyle = TextStyle(color = palette.ink, fontSize = 16.sp),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("seed_input"),
             )
         }
         if (error) {
             Spacer(Modifier.height(4.dp))
-            Text("Enter a whole number", color = Color.Black, fontSize = 12.sp)
+            Text("Enter a whole number", color = palette.ink, fontSize = 12.sp)
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -573,24 +681,33 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
 @Composable
 private fun WonDialog(s: UiState.Game, vm: GameViewModel) {
     DialogShell(vm, "You Won!") {
+        val palette = LocalBoardPalette.current
         Text(
             "This deal: +$${Scoring.WIN_NET}\n" +
                 "Cumulative score: ${moneyText(s.bank)}\n" +
                 "Moves: ${s.state.moveCount}   Time: ${hms(s.elapsedSeconds)}",
             modifier = Modifier.testTag("won_text"),
-            color = Color.Black,
+            color = palette.ink,
             fontSize = 15.sp,
         )
+        Spacer(Modifier.height(10.dp))
+        SectionHeading("Your record")
+        val stats = s.stats
+        StatRow("Games played", "${stats.gamesStarted}")
+        StatRow("Games won", "${stats.wins}")
+        if (stats.gamesCompleted > 0) {
+            StatRow("Win rate", "${stats.wins * 100 / stats.gamesCompleted}%")
+        }
         if (s.newAchievements.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             Text(
                 "Achievement" + (if (s.newAchievements.size > 1) "s" else "") + " unlocked:",
-                color = Color.Black,
+                color = palette.ink,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
             s.newAchievements.forEach { id ->
-                Text("★ ${id.title}", color = Color.Black, fontSize = 14.sp)
+                Text("★ ${id.title}", color = palette.ink, fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -607,7 +724,7 @@ private fun ConfirmDialog(vm: GameViewModel, d: DialogState.ConfirmNewDeal) {
     DialogShell(vm, if (d.restart) "Restart this deal?" else "Start a new game?") {
         Text(
             "The current deal counts as a loss and the next deal costs \$52.",
-            color = Color.Black,
+            color = LocalBoardPalette.current.ink,
             fontSize = 14.sp,
         )
         Spacer(Modifier.height(10.dp))

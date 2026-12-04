@@ -33,14 +33,14 @@ enum class TimerDetail(val label: String) {
 }
 
 /**
- * Which appearance to draw in. Honoured by the iOS build; this one is
- * e-ink first and always draws light, but it keeps the value so a backup
- * round trip through Android does not silently reset it.
+ * Which appearance to draw in. Both platforms honour it: the whole board
+ * is two-tone, so dark mode is the same drawing with the tones swapped.
+ * LIGHT stays the default because the game is e-ink first.
  */
-enum class Appearance {
-    SYSTEM,
-    LIGHT,
-    DARK,
+enum class Appearance(val label: String) {
+    SYSTEM("Match system"),
+    LIGHT("Light"),
+    DARK("Dark"),
 }
 
 @Serializable
@@ -57,9 +57,9 @@ data class AppSettings(
     val suitStyle: SuitStyle = SuitStyle.INVERTED,
     val timerDetail: TimerDetail = TimerDetail.MINUTES,
     val keyBindings: KeyBindings = KeyBindings.defaults(),
-    /** iOS-only, preserved here so backups keep it. */
+    /** Light, dark, or whatever the phone is set to. */
     val appearance: Appearance = Appearance.SYSTEM,
-    /** iOS-only, preserved here so backups keep it. */
+    /** Keep the board in the bottom half of the screen for one-handed play. */
     val miniPlayer: Boolean = false,
 ) {
     companion object {
