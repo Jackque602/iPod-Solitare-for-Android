@@ -96,25 +96,29 @@ public struct CardFace: View {
 
         ZStack {
             RoundedRectangle(cornerRadius: corner).fill(palette.cardFace)
-            if inverted {
-                RoundedRectangle(cornerRadius: corner * 0.8)
-                    .fill(palette.cardInk)
-                    .padding(width * 0.06)
-            }
-            VStack(alignment: .center, spacing: -width * 0.04) {
-                Text(card.rank.label)
-                    .font(.system(size: width * 0.34, weight: .bold))
-                    .foregroundStyle(ink)
-                SuitGlyph(suit: card.suit, style: style, size: width * 0.30, ink: ink)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-            .padding(.leading, width * 0.09)
-            .padding(.top, width * 0.05)
+            if style == .classic {
+                ClassicFaceContent(card: card, width: width, height: height, ink: ink, palette: palette)
+            } else {
+                if inverted {
+                    RoundedRectangle(cornerRadius: corner * 0.8)
+                        .fill(palette.cardInk)
+                        .padding(width * 0.06)
+                }
+                VStack(alignment: .center, spacing: -width * 0.04) {
+                    Text(card.rank.label)
+                        .font(.system(size: width * 0.34, weight: .bold))
+                        .foregroundStyle(ink)
+                    SuitGlyph(suit: card.suit, style: style, size: width * 0.30, ink: ink)
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .padding(.leading, width * 0.09)
+                .padding(.top, width * 0.05)
 
-            SuitGlyph(suit: card.suit, style: style, size: width * 0.5, ink: ink)
-                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-                .padding(.trailing, width * 0.1)
-                .padding(.bottom, width * 0.06)
+                SuitGlyph(suit: card.suit, style: style, size: width * 0.5, ink: ink)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .padding(.trailing, width * 0.1)
+                    .padding(.bottom, width * 0.06)
+            }
         }
         .frame(width: width, height: height)
         .overlay(
@@ -122,6 +126,112 @@ public struct CardFace: View {
                 .stroke(palette.cardInk, lineWidth: width * 0.035)
         )
         .contentShape(Rectangle())
+    }
+}
+
+/// A traditional face: the rank and its pip side by side in the corner,
+/// then the rank's own pip layout, or a portrait on a court card. Every
+/// position comes from `CardArt`, which the Android app and its widget
+/// draw from too, so all three decks are the same deck.
+private struct ClassicFaceContent: View {
+    let card: Card
+    let width: CGFloat
+    let height: CGFloat
+    let ink: Color
+    let palette: BoardPalette
+
+    var body: some View {
+        ZStack(alignment: .topLeading) {
+            // The corner mark: rank then pip, reading left to right.
+            HStack(alignment: .firstTextBaseline, spacing: width * 0.02) {
+                Text(card.rank.label)
+                    .font(.system(size: width * CardArt.cornerRankScale, weight: .bold))
+                Text(String(card.suit.symbol))
+                    .font(.system(size: width * CardArt.cornerPipScale, weight: .bold))
+            }
+            .foregroundStyle(ink)
+            .offset(x: width * CardArt.cornerX, y: height * CardArt.cornerY)
+
+            if CardArt.isCourt(card.rank) {
+                CourtPortrait(card: card, ink: ink, palette: palette)
+            } else {
+                pipLayout
+            }
+        }
+        .frame(width: width, height: height, alignment: .topLeading)
+    }
+
+    private var pipLayout: some View {
+        let scale = card.rank == .ace ? CardArt.acePipScale : CardArt.pipScale
+        let size = width * scale
+        return ForEach(Array(CardArt.pips(card.rank).enumerated()), id: \.offset) { _, pip in
+            Text(String(card.suit.symbol))
+                .font(.system(size: size, weight: .bold))
+                .foregroundStyle(ink)
+                // A real deck turns the lower half of the card round.
+                .rotationEffect(.degrees(pip.upsideDown ? 180 : 0))
+                .frame(width: size * 1.2, height: size * 1.2)
+                .position(x: width * pip.x, y: height * pip.y)
+        }
+    }
+}
+
+/// The framed figure on a jack, queen or king.
+private struct CourtPortrait: View {
+    let card: Card
+    let ink: Color
+    let palette: BoardPalette
+
+    var body: some View {
+        Canvas { context, size in
+            for shape in CardArt.court(card.rank) {
+                let color: Color
+                switch shape.role {
+                case .ink: color = palette.cardInk
+                case .suit: color = ink
+                case .face: color = palette.cardFace
+                }
+                let lineWidth = max(1, size.width * 0.02)
+                let path = Self.path(for: shape, in: size)
+                if shape.filled {
+                    context.fill(path, with: .color(color))
+                } else {
+                    context.stroke(path, with: .color(color), lineWidth: lineWidth)
+                }
+            }
+        }
+    }
+
+    private static func path(for shape: CardArt.Shape, in size: CGSize) -> Path {
+        switch shape {
+        case let .rect(x, y, width, height, _, _):
+            return Path(
+                roundedRect: CGRect(
+                    x: x * size.width,
+                    y: y * size.height,
+                    width: width * size.width,
+                    height: height * size.height
+                ),
+                cornerRadius: size.width * 0.04
+            )
+        case let .ellipse(cx, cy, rx, ry, _, _):
+            return Path(
+                ellipseIn: CGRect(
+                    x: (cx - rx) * size.width,
+                    y: (cy - ry) * size.height,
+                    width: rx * 2 * size.width,
+                    height: ry * 2 * size.height
+                )
+            )
+        case let .polygon(points, _, _):
+            var path = Path()
+            for (index, point) in points.enumerated() {
+                let scaled = CGPoint(x: point.x * size.width, y: point.y * size.height)
+                if index == 0 { path.move(to: scaled) } else { path.addLine(to: scaled) }
+            }
+            path.closeSubpath()
+            return path
+        }
     }
 }
 

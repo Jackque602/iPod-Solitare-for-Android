@@ -64,8 +64,12 @@ data class WidgetTheme(
             buttonRes = R.drawable.widget_button_classic,
         )
 
+        /** Deeper felt and dark card faces, matching the app's theme. */
         val ClassicDark = ClassicLight.copy(
             surface = 0xFF1B5E20.toInt(),
+            cardFace = 0xFF1F1F1F.toInt(),
+            cardInk = 0xFFECECEC.toInt(),
+            red = 0xFFFF6B6B.toInt(),
             backgroundRes = R.drawable.widget_background_classic_dark,
         )
 

@@ -112,9 +112,7 @@ data class BoardPalette(
 
         /**
          * The classic table: white cards with black pips and red hearts
-         * and diamonds, laid on green felt. The cards are the same in
-         * both appearances - a real deck does not change colour - so only
-         * the felt and the chrome over it follow light and dark.
+         * and diamonds, laid on green felt.
          */
         val ClassicLight = Light.copy(
             surface = Color(0xFF3E8E41),
@@ -123,8 +121,19 @@ data class BoardPalette(
             ink = Color.White,
         )
 
+        /**
+         * The same table at night. The felt deepens and the cards go with
+         * it: a traditional face is mostly white, and seven columns of it
+         * is a lot of light to put on a dark screen. The pips keep their
+         * own colours against the darker face - black suits turn pale,
+         * red suits lighten just enough to stay red rather than pink.
+         */
         val ClassicDark = ClassicLight.copy(
             surface = Color(0xFF1B5E20),
+            cardFace = Color(0xFF1F1F1F),
+            cardInk = Color(0xFFECECEC),
+            inverseInk = Color(0xFF1F1F1F),
+            red = Color(0xFFFF6B6B),
             panel = Dark.panel,
             panelInk = Dark.panelInk,
             muted = Dark.muted,

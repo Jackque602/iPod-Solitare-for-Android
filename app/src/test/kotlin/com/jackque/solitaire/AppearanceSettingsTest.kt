@@ -118,6 +118,25 @@ class AppearanceSettingsTest {
     }
 
     @Test
+    fun `dark mode darkens the classic cards, not just the felt`() {
+        // The complaint this fixes: in classic dark only the table went
+        // dark, leaving seven columns of white card on a dark screen.
+        assertNotEquals(
+            "the card face should follow the appearance",
+            WidgetTheme.ClassicLight.cardFace,
+            WidgetTheme.ClassicDark.cardFace,
+        )
+        assertNotEquals(
+            "the felt should darken too",
+            WidgetTheme.ClassicLight.surface,
+            WidgetTheme.ClassicDark.surface,
+        )
+        // And the markings have to invert with it or they vanish.
+        assertNotEquals(WidgetTheme.ClassicLight.cardInk, WidgetTheme.ClassicDark.cardInk)
+        assertNotEquals(WidgetTheme.ClassicLight.red, WidgetTheme.ClassicDark.red)
+    }
+
+    @Test
     fun `dark palette inverts the light one`() {
         // Ink and surface swap tone; that inversion is the whole of dark
         // mode, which is why one set of card drawings covers both. The

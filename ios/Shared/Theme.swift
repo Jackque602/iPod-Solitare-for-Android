@@ -51,9 +51,8 @@ public struct BoardPalette: Sendable {
         red: Color(red: 1.0, green: 0.45, blue: 0.45)
     )
 
-    /// Green felt, white cards. The cards are the same in both
-    /// appearances - a real deck does not change colour - so only the
-    /// felt and the chrome drawn over it follow light and dark.
+    /// Green felt, white cards with black pips and red hearts and
+    /// diamonds.
     public static let classicLight = BoardPalette(
         // White chrome on the felt: black would disappear into it.
         ink: .white,
@@ -65,14 +64,19 @@ public struct BoardPalette: Sendable {
         red: Color(red: 0.75, green: 0.05, blue: 0.10)
     )
 
+    /// The same table at night. The felt deepens and the cards go with
+    /// it: a traditional face is mostly white, and seven columns of it is
+    /// a lot of light to put on a dark screen. The pips keep their own
+    /// colours against the darker face - black suits turn pale, red
+    /// suits lighten just enough to stay red rather than pink.
     public static let classicDark = BoardPalette(
         ink: .white,
         surface: Color(red: 0.11, green: 0.37, blue: 0.13),
-        cardFace: .white,
-        cardInk: .black,
-        inverseInk: .white,
+        cardFace: Color(white: 0.12),
+        cardInk: Color(white: 0.925),
+        inverseInk: Color(white: 0.12),
         muted: Color(white: 0.62),
-        red: Color(red: 0.75, green: 0.05, blue: 0.10)
+        red: Color(red: 1.0, green: 0.42, blue: 0.42)
     )
 
     public static func of(_ scheme: ColorScheme) -> BoardPalette {

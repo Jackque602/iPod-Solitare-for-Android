@@ -4,9 +4,12 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.DashPathEffect
 import android.graphics.Paint
+import android.graphics.Path
 import android.graphics.RectF
 import android.graphics.Typeface
 import com.jackque.solitaire.engine.Card
+import com.jackque.solitaire.engine.Rank
+import com.jackque.solitaire.engine.art.CardArt
 import com.jackque.solitaire.engine.settings.SuitStyle
 import com.jackque.solitaire.engine.settings.usesRedInk
 
@@ -56,6 +59,12 @@ object BoardRenderer {
         canvas.drawRoundRect(rect, corner, corner, fill)
         canvas.drawRoundRect(rect, corner, corner, border)
 
+        if (style.suitStyle == SuitStyle.CLASSIC) {
+            drawClassicFace(canvas, rect, card, style)
+            if (selected) drawSelection(canvas, rect, style)
+            return
+        }
+
         // INVERTED fills the whole red card with ink and marks it in the
         // face colour; COLOR just inks the markings red. The remaining
         // styles leave the card plain and vary the glyph instead.
@@ -78,6 +87,111 @@ object BoardRenderer {
         canvas.drawText(label, rect.centerX(), rect.top + rect.width() * 0.42f, text)
 
         if (selected) drawSelection(canvas, rect, style)
+    }
+
+    /**
+     * A traditional face, laid out from the same [CardArt] coordinates the
+     * app and the iOS build use, so the widget shows the same deck.
+     */
+    private fun drawClassicFace(canvas: Canvas, rect: RectF, card: Card, style: Style) {
+        val theme = style.theme
+        val w = rect.width()
+        val h = rect.height()
+        val ink = if (card.isRed) theme.red else theme.cardInk
+
+        // The corner mark: rank then pip, reading left to right.
+        val rankPaint = textPaint(w * CardArt.CORNER_RANK_SCALE, ink).apply {
+            textAlign = Paint.Align.LEFT
+        }
+        val pipPaint = textPaint(w * CardArt.CORNER_PIP_SCALE, ink).apply {
+            textAlign = Paint.Align.LEFT
+        }
+        val cornerX = rect.left + w * CardArt.CORNER_X
+        val cornerY = rect.top + h * CardArt.CORNER_Y - rankPaint.fontMetrics.ascent
+        canvas.drawText(card.rank.label, cornerX, cornerY, rankPaint)
+        canvas.drawText(
+            card.suit.symbol.toString(),
+            cornerX + rankPaint.measureText(card.rank.label) + w * 0.02f,
+            cornerY,
+            pipPaint,
+        )
+
+        if (CardArt.isCourt(card.rank)) {
+            drawCourt(canvas, rect, card, style, ink)
+            return
+        }
+
+        val scale = if (card.rank == Rank.ACE) CardArt.ACE_PIP_SCALE else CardArt.PIP_SCALE
+        val body = textPaint(w * scale, ink)
+        val glyph = card.suit.symbol.toString()
+        // Centre each glyph on its position: drawText puts the baseline at
+        // y, so lift it by half the glyph's height.
+        val lift = (body.fontMetrics.ascent + body.fontMetrics.descent) / 2f
+        for (pip in CardArt.pips(card.rank)) {
+            val x = rect.left + w * pip.x
+            val y = rect.top + h * pip.y
+            if (pip.upsideDown) {
+                canvas.save()
+                canvas.rotate(180f, x, y)
+                canvas.drawText(glyph, x, y - lift, body)
+                canvas.restore()
+            } else {
+                canvas.drawText(glyph, x, y - lift, body)
+            }
+        }
+    }
+
+    /** The figure on a jack, queen or king. */
+    private fun drawCourt(canvas: Canvas, rect: RectF, card: Card, style: Style, suitInk: Int) {
+        val theme = style.theme
+        val w = rect.width()
+        val h = rect.height()
+        fun x(v: Float) = rect.left + w * v
+        fun y(v: Float) = rect.top + h * v
+
+        for (shape in CardArt.court(card.rank)) {
+            val color = when (shape.role) {
+                CardArt.Role.INK -> theme.cardInk
+                CardArt.Role.SUIT -> suitInk
+                CardArt.Role.FACE -> theme.cardFace
+            }
+            val p = paint().apply {
+                this.color = color
+                this.style = if (shapeFilled(shape)) Paint.Style.FILL else Paint.Style.STROKE
+                strokeWidth = (w * 0.02f).coerceAtLeast(1f)
+            }
+            when (shape) {
+                is CardArt.Shape.Rect -> canvas.drawRoundRect(
+                    RectF(x(shape.x), y(shape.y), x(shape.x + shape.width), y(shape.y + shape.height)),
+                    w * 0.04f,
+                    w * 0.04f,
+                    p,
+                )
+                is CardArt.Shape.Ellipse -> canvas.drawOval(
+                    RectF(
+                        x(shape.cx - shape.rx),
+                        y(shape.cy - shape.ry),
+                        x(shape.cx + shape.rx),
+                        y(shape.cy + shape.ry),
+                    ),
+                    p,
+                )
+                is CardArt.Shape.Polygon -> {
+                    val path = Path()
+                    shape.points.forEachIndexed { index, (px, py) ->
+                        if (index == 0) path.moveTo(x(px), y(py)) else path.lineTo(x(px), y(py))
+                    }
+                    path.close()
+                    canvas.drawPath(path, p)
+                }
+            }
+        }
+    }
+
+    private fun shapeFilled(shape: CardArt.Shape): Boolean = when (shape) {
+        is CardArt.Shape.Rect -> shape.filled
+        is CardArt.Shape.Ellipse -> shape.filled
+        is CardArt.Shape.Polygon -> shape.filled
     }
 
     private fun drawCardBack(canvas: Canvas, rect: RectF, style: Style) {

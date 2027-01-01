@@ -43,10 +43,17 @@ iOS build lives in [`ios/`](ios/README.md).
   suits apart: fully inverted red cards - black face, white markings
   (default, unmistakable on 1-bit e-ink), outlined symbols, suit letters,
   all-filled, a traditional red-and-black deck for color screens, or
-  **Classic green table** - the same traditional deck laid on green felt,
-  the way desktop Solitaire has always looked. The cards stay black and
-  red on white in either appearance, because a real deck does not change
-  colour; only the felt and the chrome over it follow light and dark.
+  **Classic green table** - green felt and fully drawn traditional
+  faces: the rank and its pip side by side in the corner, the rank's own
+  pip layout down the card, and a framed figure on every court card.
+  Dark mode takes the whole table down with it - deeper felt, dark card
+  faces, pale pips and a lightened red - rather than leaving columns of
+  white card on a dark screen.
+
+  The pip positions and the court figures live in the engine
+  (`CardArt`), not in any one renderer, so the phone app, the widget and
+  the iOS build all draw the same deck; `CardArtTest` and `CardArtTests`
+  pin the same numbers on both sides.
 - **Full keyboard play** on the Minimal Phone's QWERTY with configurable
   bindings for every action. See [docs/CONTROLS.md](docs/CONTROLS.md).
 - **Adaptive layout**: the classic portrait board on tall screens, and a
