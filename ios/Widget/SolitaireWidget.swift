@@ -137,7 +137,8 @@ struct SolitaireWidgetView: View {
                     }
                     .selectionHighlight(
                         entry.selection?.zone == .foundation && entry.selection?.index == foundation,
-                        width: cardWidth
+                        width: cardWidth,
+                        style: entry.suitStyle
                     )
                 }
             }
@@ -159,7 +160,7 @@ struct SolitaireWidgetView: View {
                         EmptySlot(width: cardWidth, style: entry.suitStyle)
                     }
                 }
-                .selectionHighlight(entry.selection?.zone == .waste, width: cardWidth)
+                .selectionHighlight(entry.selection?.zone == .waste, width: cardWidth, style: entry.suitStyle)
             }
         }
     }
@@ -208,7 +209,7 @@ struct SolitaireWidgetView: View {
         return ZStack(alignment: .top) {
             if cards.isEmpty {
                 EmptySlot(width: cardWidth, style: entry.suitStyle)
-                    .selectionHighlight(selectedFrom != nil, width: cardWidth)
+                    .selectionHighlight(selectedFrom != nil, width: cardWidth, style: entry.suitStyle)
             } else {
                 ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
                     Group {
@@ -220,7 +221,8 @@ struct SolitaireWidgetView: View {
                     }
                     .selectionHighlight(
                         selectedFrom.map { index >= $0 } ?? false,
-                        width: cardWidth
+                        width: cardWidth,
+                        style: entry.suitStyle
                     )
                     .offset(y: offsets[index])
                 }

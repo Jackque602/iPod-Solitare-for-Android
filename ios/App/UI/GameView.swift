@@ -259,8 +259,8 @@ struct GameView: View {
                         EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle, label: "A")
                     }
                 }
-                .cursorHighlight(isCursor, width: cardWidth)
-                .selectionHighlight(isSelected, width: cardWidth)
+                .cursorHighlight(isCursor, width: cardWidth, style: viewModel.settings.suitStyle)
+                .selectionHighlight(isSelected, width: cardWidth, style: viewModel.settings.suitStyle)
                 .onTapGesture { viewModel.onTap(Cursor(zone: .foundation, index: foundation)) }
             }
 
@@ -273,7 +273,7 @@ struct GameView: View {
                     CardBack(width: cardWidth, style: viewModel.settings.suitStyle, badge: "\(viewModel.state.stock.count)")
                 }
             }
-            .cursorHighlight(viewModel.cursor.zone == .stock, width: cardWidth)
+            .cursorHighlight(viewModel.cursor.zone == .stock, width: cardWidth, style: viewModel.settings.suitStyle)
             .onTapGesture { viewModel.onTap(Cursor(zone: .stock)) }
 
             Group {
@@ -283,8 +283,8 @@ struct GameView: View {
                     EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle)
                 }
             }
-            .cursorHighlight(viewModel.cursor.zone == .waste, width: cardWidth)
-            .selectionHighlight(viewModel.selection?.zone == .waste, width: cardWidth)
+            .cursorHighlight(viewModel.cursor.zone == .waste, width: cardWidth, style: viewModel.settings.suitStyle)
+            .selectionHighlight(viewModel.selection?.zone == .waste, width: cardWidth, style: viewModel.settings.suitStyle)
             .onTapGesture(count: 2) { viewModel.onSendToFoundation(Cursor(zone: .waste)) }
             .onTapGesture { viewModel.onTap(Cursor(zone: .waste)) }
         }
@@ -316,7 +316,7 @@ struct GameView: View {
         return ZStack(alignment: .top) {
             if cards.isEmpty {
                 EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle)
-                    .cursorHighlight(cursorHere, width: cardWidth)
+                    .cursorHighlight(cursorHere, width: cardWidth, style: viewModel.settings.suitStyle)
                     .onTapGesture { viewModel.onTap(Cursor(zone: .tableau, index: column)) }
             } else {
                 ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
@@ -331,8 +331,8 @@ struct GameView: View {
                             CardBack(width: cardWidth, style: viewModel.settings.suitStyle)
                         }
                     }
-                    .cursorHighlight(cursorHere && index == cursorCardIndex, width: cardWidth)
-                    .selectionHighlight(isSelected, width: cardWidth)
+                    .cursorHighlight(cursorHere && index == cursorCardIndex, width: cardWidth, style: viewModel.settings.suitStyle)
+                    .selectionHighlight(isSelected, width: cardWidth, style: viewModel.settings.suitStyle)
                     .offset(y: offsets[index])
                     .onTapGesture(count: 2) {
                         viewModel.onSendToFoundation(Cursor(zone: .tableau, index: column))

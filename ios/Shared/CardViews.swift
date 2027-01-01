@@ -208,10 +208,13 @@ public struct EmptySlot: View {
     }
 }
 
-/// Draws the cursor and selection outlines in the current ink colour.
+/// Draws the cursor and selection outlines over a card. They take the
+/// card's ink, not the chrome ink: on the classic green table the chrome
+/// is white, which would vanish against a white card face.
 private struct HighlightModifier: ViewModifier {
     @Environment(\.colorScheme) private var scheme
     let width: CGFloat
+    let style: SuitStyle
     let lineWidth: CGFloat
     let dash: [CGFloat]?
 
@@ -228,18 +231,20 @@ private struct HighlightModifier: ViewModifier {
 
 public extension View {
     /// Thick solid outline: the keyboard cursor.
-    func cursorHighlight(_ show: Bool, width: CGFloat) -> some View {
+    func cursorHighlight(_ show: Bool, width: CGFloat, style: SuitStyle) -> some View {
         modifier(HighlightModifier(
             width: width,
+            style: style,
             lineWidth: show ? width * 0.09 : 0,
             dash: nil
         ))
     }
 
     /// Dashed outline: a picked-up card or run.
-    func selectionHighlight(_ show: Bool, width: CGFloat) -> some View {
+    func selectionHighlight(_ show: Bool, width: CGFloat, style: SuitStyle) -> some View {
         modifier(HighlightModifier(
             width: width,
+            style: style,
             lineWidth: show ? width * 0.07 : 0,
             dash: [width * 0.14, width * 0.1]
         ))
