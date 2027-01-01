@@ -82,16 +82,16 @@ class AppearanceSettingsTest {
     fun `the classic style puts the widget on a green table`() {
         val classic = WidgetTheme.of(Appearance.LIGHT, SuitStyle.CLASSIC, night = false)
         assertEquals(WidgetTheme.ClassicLight, classic)
-        // The table is green, but the cards stay black on white in both
-        // appearances - a real deck does not change colour.
+        // The table is green; in light mode the cards are the familiar
+        // black on white.
         assertNotEquals(WidgetTheme.Light.surface, classic.surface)
         assertEquals(WidgetTheme.Light.cardFace, classic.cardFace)
         assertEquals(WidgetTheme.Light.cardInk, classic.cardInk)
 
+        // At night the felt and the cards both darken - see
+        // `dark mode darkens the classic cards, not just the felt`.
         val classicDark = WidgetTheme.of(Appearance.SYSTEM, SuitStyle.CLASSIC, night = true)
         assertEquals(WidgetTheme.ClassicDark, classicDark)
-        assertEquals(classic.cardFace, classicDark.cardFace)
-        assertEquals(classic.cardInk, classicDark.cardInk)
         assertNotEquals(classic.surface, classicDark.surface)
     }
 
