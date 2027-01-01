@@ -464,8 +464,8 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
             Box(
                 modifier = Modifier
                     .testTag("foundation$f")
-                    .cursorHighlight(ink = palette.ink, show = isCursor)
-                    .selectionHighlight(ink = palette.ink, show = isSelected)
+                    .cursorHighlight(ink = palette.cardInk, show = isCursor)
+                    .selectionHighlight(ink = palette.cardInk, show = isSelected)
                     .tap { vm.onZoneTap(Cursor(Zone.FOUNDATION, f)) },
             ) {
                 if (top != null) {
@@ -482,7 +482,7 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
         Box(
             modifier = Modifier
                 .testTag("stock")
-                .cursorHighlight(ink = palette.ink, show = stockCursor)
+                .cursorHighlight(ink = palette.cardInk, show = stockCursor)
                 .tap { vm.onZoneTap(Cursor(Zone.STOCK)) },
         ) {
             if (state.stock.isNotEmpty()) {
@@ -510,8 +510,8 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
         Box(
             modifier = Modifier
                 .testTag("waste")
-                .cursorHighlight(ink = palette.ink, show = wasteCursor)
-                .selectionHighlight(ink = palette.ink, show = wasteSelected)
+                .cursorHighlight(ink = palette.cardInk, show = wasteCursor)
+                .selectionHighlight(ink = palette.cardInk, show = wasteSelected)
                 .combinedClickable(
                     interactionSource = null,
                     indication = null,
@@ -557,7 +557,7 @@ private fun TableauColumn(
             EmptySlot(
                 cardW, cardH,
                 modifier = Modifier
-                    .cursorHighlight(ink = palette.ink, show = cursorHere)
+                    .cursorHighlight(ink = palette.cardInk, show = cursorHere)
                     .tap { vm.onZoneTap(Cursor(Zone.TABLEAU, col)) },
             )
         } else {
@@ -570,8 +570,8 @@ private fun TableauColumn(
                     i >= selection.cardIndex
                 val base = Modifier
                     .offset(y = y)
-                    .cursorHighlight(ink = palette.ink, show = cursorHere && i == cursorCardIndex)
-                    .selectionHighlight(ink = palette.ink, show = isSelected)
+                    .cursorHighlight(ink = palette.cardInk, show = cursorHere && i == cursorCardIndex)
+                    .selectionHighlight(ink = palette.cardInk, show = isSelected)
                 if (card.faceUp) {
                     CardFace(
                         card, cardW, cardH, s.settings.suitStyle,

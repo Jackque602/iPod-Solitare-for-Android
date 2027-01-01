@@ -128,8 +128,10 @@ object BoardRenderer {
     }
 
     private fun drawSelection(canvas: Canvas, rect: RectF, style: Style) {
+        // Drawn on top of a card, so it takes the card's ink: the chrome
+        // ink is white on the green table and would vanish on a face.
         val stroke = paint().apply {
-            color = style.theme.ink
+            color = style.theme.cardInk
             this.style = Paint.Style.STROKE
             strokeWidth = rect.width() * 0.07f
             pathEffect = DashPathEffect(floatArrayOf(rect.width() * 0.14f, rect.width() * 0.10f), 0f)
