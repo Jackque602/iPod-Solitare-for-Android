@@ -41,9 +41,12 @@ import com.jackque.solitaire.ui.theme.LocalBoardPalette
  *  - FILLED:  every suit solid (for regular LCDs)
  *  - COLOR:   a traditional deck with red hearts and diamonds (for colour
  *             screens; on a 1-bit panel red renders as a lighter grey)
+ *  - CLASSIC: the same traditional deck, laid on a green table
  *
  * Every colour comes from the board palette, so the whole design inverts
- * in dark mode instead of needing a second set of drawings.
+ * in dark mode instead of needing a second set of drawings. Cards use the
+ * palette's card ink rather than its chrome ink, which is what lets the
+ * classic style keep black-on-white cards on a green table.
  */
 object CardDesign {
     val corner = RoundedCornerShape(8)
@@ -73,12 +76,12 @@ internal fun SuitGlyph(
     val palette = LocalBoardPalette.current
     val weight = if (bold) FontWeight.Bold else FontWeight.Normal
     val text = suitText(suit, style)
-    val resolved = ink ?: palette.suitInk(suit, style)
+    val resolved = ink ?: palette.inkFor(suit, style)
     when {
         isBadged(suit, style) -> {
             Box(
                 modifier = Modifier
-                    .background(palette.ink, RoundedCornerShape(25))
+                    .background(palette.cardInk, RoundedCornerShape(25))
                     .padding(horizontal = 2.dp),
                 contentAlignment = Alignment.Center,
             ) {
@@ -133,14 +136,14 @@ fun CardFace(
     // keeps stacked cards and the cursor outline visible either way.
     val palette = LocalBoardPalette.current
     val invertedCard = suitStyle == SuitStyle.INVERTED && card.isRed
-    val ink = palette.cardInk(card, suitStyle)
+    val ink = palette.inkFor(card, suitStyle)
     Box(
         modifier = modifier
             .width(width)
             .height(height)
             .clip(CardDesign.corner)
             .background(palette.cardFace)
-            .border(1.5.dp, palette.ink, CardDesign.corner),
+            .border(1.5.dp, palette.cardInk, CardDesign.corner),
     ) {
         if (invertedCard) {
             Box(
@@ -148,7 +151,7 @@ fun CardFace(
                     .fillMaxSize()
                     .padding(2.5.dp)
                     .clip(RoundedCornerShape(15))
-                    .background(palette.ink),
+                    .background(palette.cardInk),
             )
         }
         Column(
@@ -184,14 +187,14 @@ fun CardBack(width: Dp, height: Dp, modifier: Modifier = Modifier) {
             .height(height)
             .clip(CardDesign.corner)
             .background(palette.cardFace)
-            .border(1.5.dp, palette.ink, CardDesign.corner),
+            .border(1.5.dp, palette.cardInk, CardDesign.corner),
     ) {
         Canvas(modifier = Modifier.fillMaxSize().padding(4.dp)) {
             val step = 7.dp.toPx()
             var x = -size.height
             while (x < size.width) {
                 drawLine(
-                    color = palette.ink,
+                    color = palette.cardInk,
                     start = Offset(x, size.height),
                     end = Offset(x + size.height, 0f),
                     strokeWidth = 1.2.dp.toPx(),

@@ -23,7 +23,12 @@ enum class SuitStyle(val label: String) {
     LETTERS("Suit letters"),
     FILLED("All suits filled"),
     COLOR("Traditional color"),
+    CLASSIC("Classic green table"),
 }
+
+/** True when the style draws the red suits in red rather than by shape. */
+val SuitStyle.usesRedInk: Boolean
+    get() = this == SuitStyle.COLOR || this == SuitStyle.CLASSIC
 
 /** How often the status-bar timer text changes (fewer updates = fewer e-ink refreshes). */
 enum class TimerDetail(val label: String) {

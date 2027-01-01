@@ -8,6 +8,7 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import com.jackque.solitaire.engine.Card
 import com.jackque.solitaire.engine.settings.SuitStyle
+import com.jackque.solitaire.engine.settings.usesRedInk
 
 /**
  * Draws the widget board's cards as bitmaps in the same design language
@@ -47,7 +48,7 @@ object BoardRenderer {
         val theme = style.theme
         val corner = rect.width() * 0.10f
         val border = paint().apply {
-            color = theme.ink
+            color = theme.cardInk
             this.style = Paint.Style.STROKE
             strokeWidth = rect.width() * 0.035f
         }
@@ -59,11 +60,11 @@ object BoardRenderer {
         // face colour; COLOR just inks the markings red. The remaining
         // styles leave the card plain and vary the glyph instead.
         val inverted = card.isRed && style.suitStyle == SuitStyle.INVERTED
-        var ink = if (card.isRed && style.suitStyle == SuitStyle.COLOR) theme.red else theme.ink
+        var ink = if (card.isRed && style.suitStyle.usesRedInk) theme.red else theme.cardInk
         if (inverted) {
             val inset = rect.width() * 0.07f
             val inner = RectF(rect.left + inset, rect.top + inset, rect.right - inset, rect.bottom - inset)
-            canvas.drawRoundRect(inner, corner, corner, paint().apply { color = theme.ink })
+            canvas.drawRoundRect(inner, corner, corner, paint().apply { color = theme.cardInk })
             ink = theme.inverseInk
         }
         val label = "${card.rank.label}${suitMark(card, style)}"
@@ -84,13 +85,13 @@ object BoardRenderer {
         val fill = paint().apply { color = style.theme.cardFace; this.style = Paint.Style.FILL }
         canvas.drawRoundRect(rect, corner, corner, fill)
         val border = paint().apply {
-            color = style.theme.ink
+            color = style.theme.cardInk
             this.style = Paint.Style.STROKE
             strokeWidth = rect.width() * 0.035f
         }
         canvas.drawRoundRect(rect, corner, corner, border)
         val hatch = paint().apply {
-            color = style.theme.ink
+            color = style.theme.cardInk
             strokeWidth = rect.width() * 0.02f
         }
         val step = rect.width() * 0.16f
@@ -143,7 +144,7 @@ object BoardRenderer {
         val rect = RectF(1f, 1f, w - 1f, h - 1f)
         if (remaining > 0) {
             drawCardBack(canvas, rect, style)
-            val badge = textPaint(w * 0.30f, style.theme.ink)
+            val badge = textPaint(w * 0.30f, style.theme.cardInk)
             val bg = paint().apply { color = style.theme.cardFace }
             canvas.drawRect(
                 rect.centerX() - w * 0.24f, rect.centerY() - w * 0.20f,

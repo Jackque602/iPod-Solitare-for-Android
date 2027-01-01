@@ -11,6 +11,7 @@ import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jackque.solitaire.data.DataStoreSolitaireStore
 import com.jackque.solitaire.engine.settings.Appearance
+import com.jackque.solitaire.engine.settings.SuitStyle
 import com.jackque.solitaire.ui.SolitaireApp
 import com.jackque.solitaire.ui.theme.SolitaireTheme
 import com.jackque.solitaire.ui.theme.isDark
@@ -31,7 +32,9 @@ class MainActivity : ComponentActivity() {
             // theme can only be resolved once they have loaded; until then
             // the window background (which follows the system) shows.
             val ui by viewModel.ui.collectAsStateWithLifecycle()
-            val appearance = (ui as? UiState.Game)?.settings?.appearance ?: Appearance.SYSTEM
+            val settings = (ui as? UiState.Game)?.settings
+            val appearance = settings?.appearance ?: Appearance.SYSTEM
+            val suitStyle = settings?.suitStyle ?: SuitStyle.INVERTED
             val dark = appearance.isDark()
             // The system bars are transparent, so their icons have to be
             // drawn in the opposite tone to the board behind them.
@@ -41,7 +44,7 @@ class MainActivity : ComponentActivity() {
                     isAppearanceLightNavigationBars = !dark
                 }
             }
-            SolitaireTheme(appearance) {
+            SolitaireTheme(appearance, suitStyle) {
                 SolitaireApp(viewModel)
             }
         }

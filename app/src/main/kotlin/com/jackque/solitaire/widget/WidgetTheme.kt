@@ -5,6 +5,7 @@ import android.content.res.Configuration
 import android.graphics.Color
 import com.jackque.solitaire.R
 import com.jackque.solitaire.engine.settings.Appearance
+import com.jackque.solitaire.engine.settings.SuitStyle
 
 /**
  * The widget's copy of the app's board palette. The widget draws into
@@ -16,9 +17,12 @@ import com.jackque.solitaire.engine.settings.Appearance
  * test (android.graphics is only a stub there).
  */
 data class WidgetTheme(
+    /** Chrome over the table: status text, buttons, slot outlines. */
     val ink: Int,
     val surface: Int,
     val cardFace: Int,
+    /** The default ink for a card's markings and border. */
+    val cardInk: Int,
     val inverseInk: Int,
     val muted: Int,
     val red: Int,
@@ -32,6 +36,7 @@ data class WidgetTheme(
             ink = Color.BLACK,
             surface = Color.WHITE,
             cardFace = Color.WHITE,
+            cardInk = Color.BLACK,
             inverseInk = Color.WHITE,
             muted = 0xFF737373.toInt(),
             red = 0xFFC00014.toInt(),
@@ -43,11 +48,25 @@ data class WidgetTheme(
             ink = Color.WHITE,
             surface = 0xFF121212.toInt(),
             cardFace = 0xFF212121.toInt(),
+            cardInk = Color.WHITE,
             inverseInk = 0xFF121212.toInt(),
             muted = 0xFF9E9E9E.toInt(),
             red = 0xFFFF7373.toInt(),
             backgroundRes = R.drawable.widget_background_dark,
             buttonRes = R.drawable.widget_button_dark,
+        )
+
+        /** Green felt, white cards - the same pair the app's theme uses. */
+        val ClassicLight = Light.copy(
+            ink = Color.WHITE,
+            surface = 0xFF3E8E41.toInt(),
+            backgroundRes = R.drawable.widget_background_classic,
+            buttonRes = R.drawable.widget_button_classic,
+        )
+
+        val ClassicDark = ClassicLight.copy(
+            surface = 0xFF1B5E20.toInt(),
+            backgroundRes = R.drawable.widget_background_classic_dark,
         )
 
         /**
@@ -56,14 +75,22 @@ data class WidgetTheme(
          * is the host launcher's configuration, the same thing the user
          * sees behind the panel.
          */
-        fun of(appearance: Appearance, context: Context): WidgetTheme =
-            of(appearance, night = isNightMode(context))
+        fun of(appearance: Appearance, style: SuitStyle, context: Context): WidgetTheme =
+            of(appearance, style, night = isNightMode(context))
 
         /** The same choice without a [Context], so it can be unit-tested. */
-        fun of(appearance: Appearance, night: Boolean): WidgetTheme = when (appearance) {
-            Appearance.LIGHT -> Light
-            Appearance.DARK -> Dark
-            Appearance.SYSTEM -> if (night) Dark else Light
+        fun of(appearance: Appearance, style: SuitStyle, night: Boolean): WidgetTheme {
+            val dark = when (appearance) {
+                Appearance.LIGHT -> false
+                Appearance.DARK -> true
+                Appearance.SYSTEM -> night
+            }
+            return when {
+                style == SuitStyle.CLASSIC && dark -> ClassicDark
+                style == SuitStyle.CLASSIC -> ClassicLight
+                dark -> Dark
+                else -> Light
+            }
         }
 
         private fun isNightMode(context: Context): Boolean =

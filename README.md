@@ -39,10 +39,14 @@ iOS build lives in [`ios/`](ios/README.md).
   ripples, no gradients or shadows, stable layouts that only redraw changed
   regions, a coarse-by-default timer, and a manual **full-refresh** button
   to clear ghosting.
-- **Monochrome card design** with five options for telling the "red"
+- **Monochrome card design** with six options for telling the "red"
   suits apart: fully inverted red cards - black face, white markings
   (default, unmistakable on 1-bit e-ink), outlined symbols, suit letters,
-  all-filled, or a traditional red-and-black deck for color screens.
+  all-filled, a traditional red-and-black deck for color screens, or
+  **Classic green table** - the same traditional deck laid on green felt,
+  the way desktop Solitaire has always looked. The cards stay black and
+  red on white in either appearance, because a real deck does not change
+  colour; only the felt and the chrome over it follow light and dark.
 - **Full keyboard play** on the Minimal Phone's QWERTY with configurable
   bindings for every action. See [docs/CONTROLS.md](docs/CONTROLS.md).
 - **Adaptive layout**: the classic portrait board on tall screens, and a

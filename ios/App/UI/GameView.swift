@@ -20,7 +20,7 @@ struct GameView: View {
     @ObservedObject var viewModel: GameViewModel
     @Environment(\.colorScheme) private var scheme
 
-    private var palette: BoardPalette { .of(scheme) }
+    private var palette: BoardPalette { .of(scheme, style: viewModel.settings.suitStyle) }
 
     /// How much of the screen the board keeps in mini-player mode.
     private static let miniPlayerFraction: CGFloat = 0.5
@@ -77,11 +77,11 @@ struct GameView: View {
         VStack {
             Spacer(minLength: 0)
             Capsule()
-                .fill(palette.muted)
+                .fill(palette.ink.opacity(0.45))
                 .frame(width: 44, height: 5)
             Text("Tap to expand")
                 .font(.system(size: 12))
-                .foregroundStyle(palette.muted)
+                .foregroundStyle(palette.ink.opacity(0.7))
                 .padding(.top, 4)
                 .padding(.bottom, 6)
         }
@@ -256,7 +256,7 @@ struct GameView: View {
                     if let top = viewModel.state.foundations[foundation].last {
                         CardFace(card: top, width: cardWidth, style: viewModel.settings.suitStyle)
                     } else {
-                        EmptySlot(width: cardWidth, label: "A")
+                        EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle, label: "A")
                     }
                 }
                 .cursorHighlight(isCursor, width: cardWidth)
@@ -268,9 +268,9 @@ struct GameView: View {
 
             Group {
                 if viewModel.state.stock.isEmpty {
-                    EmptySlot(width: cardWidth, label: viewModel.state.waste.isEmpty ? "" : "R")
+                    EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle, label: viewModel.state.waste.isEmpty ? "" : "R")
                 } else {
-                    CardBack(width: cardWidth, badge: "\(viewModel.state.stock.count)")
+                    CardBack(width: cardWidth, style: viewModel.settings.suitStyle, badge: "\(viewModel.state.stock.count)")
                 }
             }
             .cursorHighlight(viewModel.cursor.zone == .stock, width: cardWidth)
@@ -280,7 +280,7 @@ struct GameView: View {
                 if let top = viewModel.state.waste.last {
                     CardFace(card: top, width: cardWidth, style: viewModel.settings.suitStyle)
                 } else {
-                    EmptySlot(width: cardWidth)
+                    EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle)
                 }
             }
             .cursorHighlight(viewModel.cursor.zone == .waste, width: cardWidth)
@@ -315,7 +315,7 @@ struct GameView: View {
 
         return ZStack(alignment: .top) {
             if cards.isEmpty {
-                EmptySlot(width: cardWidth)
+                EmptySlot(width: cardWidth, style: viewModel.settings.suitStyle)
                     .cursorHighlight(cursorHere, width: cardWidth)
                     .onTapGesture { viewModel.onTap(Cursor(zone: .tableau, index: column)) }
             } else {
@@ -328,7 +328,7 @@ struct GameView: View {
                         if card.faceUp {
                             CardFace(card: card, width: cardWidth, style: viewModel.settings.suitStyle)
                         } else {
-                            CardBack(width: cardWidth)
+                            CardBack(width: cardWidth, style: viewModel.settings.suitStyle)
                         }
                     }
                     .cursorHighlight(cursorHere && index == cursorCardIndex, width: cardWidth)

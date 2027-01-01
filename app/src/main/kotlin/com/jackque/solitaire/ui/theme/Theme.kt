@@ -27,18 +27,29 @@ import com.jackque.solitaire.engine.settings.Appearance
 import com.jackque.solitaire.engine.settings.SuitStyle
 
 /**
- * The two-tone palette the whole game draws with. Light is the original
- * e-ink design - pure black on pure white; dark is its inverse, so the
- * card artwork keeps working without a second set of drawings.
+ * The palette the whole game draws with. Light is the original e-ink
+ * design - pure black on pure white; dark is its inverse, so the card
+ * artwork keeps working without a second set of drawings. The classic
+ * pair lays the same cards on a green table instead.
+ *
+ * [ink] and [cardInk] are separate because the two are not always the
+ * same tone: on the green table the chrome is drawn to read against the
+ * felt while the cards stay black-on-white, the way a real deck looks.
  */
 @Immutable
 data class BoardPalette(
-    /** Marks, text and borders. */
+    /** Chrome over the table: status text, buttons, slot outlines. */
     val ink: Color,
     /** What sits behind the board. */
     val surface: Color,
+    /** Dialog panels, which never sit on the table. */
+    val panel: Color,
+    /** Text and borders on a [panel]. Not [ink]: see the class comment. */
+    val panelInk: Color,
     /** A card's face. */
     val cardFace: Color,
+    /** The default ink for a card's markings and border. */
+    val cardInk: Color,
     /** Ink drawn on top of an inverted (ink-filled) card face. */
     val inverseInk: Color,
     /** Secondary text. */
@@ -47,24 +58,36 @@ data class BoardPalette(
     val red: Color,
 ) {
     /**
-     * The ink a card's markings use, honouring the traditional-colour
-     * style and the fully inverted red card.
+     * The ink a card's markings use, honouring the red-in-red styles and
+     * the fully inverted red card.
      */
-    fun cardInk(card: Card, style: SuitStyle): Color = when {
+    fun inkFor(card: Card, style: SuitStyle): Color = when {
         style == SuitStyle.INVERTED && card.isRed -> inverseInk
-        style == SuitStyle.COLOR && card.isRed -> red
-        else -> ink
+        style.usesRedInk && card.isRed -> red
+        else -> cardInk
     }
 
     /** The same, for a bare suit glyph with no card behind it. */
-    fun suitInk(suit: Suit, style: SuitStyle): Color =
-        if (style == SuitStyle.COLOR && suit.isRed) red else ink
+    fun inkFor(suit: Suit, style: SuitStyle): Color =
+        if (style.usesRedInk && suit.isRed) red else cardInk
+
+    /**
+     * The same palette as seen from inside a dialog, where the panel -
+     * not the table and not a card - is what everything is drawn on.
+     * Dialogs provide this so shared pieces like [EButton] and the suit
+     * glyphs pick up the right tones without taking a parameter.
+     */
+    fun onPanel(): BoardPalette =
+        copy(ink = panelInk, surface = panel, cardInk = panelInk, cardFace = panel)
 
     companion object {
         val Light = BoardPalette(
             ink = Color.Black,
             surface = Color.White,
+            panel = Color.White,
+            panelInk = Color.Black,
             cardFace = Color.White,
+            cardInk = Color.Black,
             inverseInk = Color.White,
             muted = Color(0xFF737373),
             // A deep playing-card red that still reads on a grey panel.
@@ -76,12 +99,43 @@ data class BoardPalette(
             // Not pure black: a near-black surface keeps white cards from
             // glaring and lets the card borders show.
             surface = Color(0xFF121212),
+            panel = Color(0xFF212121),
+            panelInk = Color.White,
             cardFace = Color(0xFF212121),
+            cardInk = Color.White,
             inverseInk = Color(0xFF121212),
             muted = Color(0xFF9E9E9E),
             // Lightened so red stays legible against a dark card face.
             red = Color(0xFFFF7373),
         )
+
+        /**
+         * The classic table: white cards with black pips and red hearts
+         * and diamonds, laid on green felt. The cards are the same in
+         * both appearances - a real deck does not change colour - so only
+         * the felt and the chrome over it follow light and dark.
+         */
+        val ClassicLight = Light.copy(
+            surface = Color(0xFF3E8E41),
+            // White chrome on the felt: black would disappear into it.
+            // The panel keeps its own ink, so dialogs stay readable.
+            ink = Color.White,
+        )
+
+        val ClassicDark = ClassicLight.copy(
+            surface = Color(0xFF1B5E20),
+            panel = Dark.panel,
+            panelInk = Dark.panelInk,
+            muted = Dark.muted,
+        )
+
+        /** The palette for an appearance and a card style together. */
+        fun of(dark: Boolean, style: SuitStyle): BoardPalette = when {
+            style == SuitStyle.CLASSIC && dark -> ClassicDark
+            style == SuitStyle.CLASSIC -> ClassicLight
+            dark -> Dark
+            else -> Light
+        }
     }
 }
 
@@ -139,10 +193,11 @@ private fun colorScheme(palette: BoardPalette, dark: Boolean) =
 @Composable
 fun SolitaireTheme(
     appearance: Appearance = Appearance.LIGHT,
+    suitStyle: SuitStyle = SuitStyle.INVERTED,
     content: @Composable () -> Unit,
 ) {
     val dark = appearance.isDark()
-    val palette = if (dark) BoardPalette.Dark else BoardPalette.Light
+    val palette = BoardPalette.of(dark, suitStyle)
     CompositionLocalProvider(LocalBoardPalette provides palette) {
         MaterialTheme(colorScheme = colorScheme(palette, dark), content = content)
     }

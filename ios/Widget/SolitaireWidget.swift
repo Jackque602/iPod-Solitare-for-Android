@@ -60,7 +60,7 @@ struct SolitaireWidgetView: View {
 
     let entry: SolitaireEntry
 
-    private var palette: BoardPalette { .of(scheme) }
+    private var palette: BoardPalette { .of(scheme, style: entry.suitStyle) }
 
     var body: some View {
         GeometryReader { geometry in
@@ -87,7 +87,7 @@ struct SolitaireWidgetView: View {
                         .font(.system(size: 13))
                     Text("New deals cost $52")
                         .font(.system(size: 11))
-                        .foregroundStyle(palette.muted)
+                        .foregroundStyle(palette.ink.opacity(0.7))
                     Spacer()
                 }
             }
@@ -132,7 +132,7 @@ struct SolitaireWidgetView: View {
                         if let top = state.foundations[foundation].last {
                             CardFace(card: top, width: cardWidth, style: entry.suitStyle)
                         } else {
-                            EmptySlot(width: cardWidth, label: "A")
+                            EmptySlot(width: cardWidth, style: entry.suitStyle, label: "A")
                         }
                     }
                     .selectionHighlight(
@@ -145,9 +145,9 @@ struct SolitaireWidgetView: View {
             pileButton(token: "stock") {
                 Group {
                     if state.stock.isEmpty {
-                        EmptySlot(width: cardWidth, label: state.waste.isEmpty ? "" : "R")
+                        EmptySlot(width: cardWidth, style: entry.suitStyle, label: state.waste.isEmpty ? "" : "R")
                     } else {
-                        CardBack(width: cardWidth, badge: "\(state.stock.count)")
+                        CardBack(width: cardWidth, style: entry.suitStyle, badge: "\(state.stock.count)")
                     }
                 }
             }
@@ -156,7 +156,7 @@ struct SolitaireWidgetView: View {
                     if let top = state.waste.last {
                         CardFace(card: top, width: cardWidth, style: entry.suitStyle)
                     } else {
-                        EmptySlot(width: cardWidth)
+                        EmptySlot(width: cardWidth, style: entry.suitStyle)
                     }
                 }
                 .selectionHighlight(entry.selection?.zone == .waste, width: cardWidth)
@@ -207,7 +207,7 @@ struct SolitaireWidgetView: View {
 
         return ZStack(alignment: .top) {
             if cards.isEmpty {
-                EmptySlot(width: cardWidth)
+                EmptySlot(width: cardWidth, style: entry.suitStyle)
                     .selectionHighlight(selectedFrom != nil, width: cardWidth)
             } else {
                 ForEach(Array(cards.enumerated()), id: \.offset) { index, card in
@@ -215,7 +215,7 @@ struct SolitaireWidgetView: View {
                         if card.faceUp {
                             CardFace(card: card, width: cardWidth, style: entry.suitStyle)
                         } else {
-                            CardBack(width: cardWidth)
+                            CardBack(width: cardWidth, style: entry.suitStyle)
                         }
                     }
                     .selectionHighlight(

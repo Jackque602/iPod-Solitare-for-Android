@@ -23,6 +23,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -103,7 +104,7 @@ private fun DialogShell(
         onDismissRequest = vm::closeDialog,
         properties = DialogProperties(dismissOnBackPress = true, dismissOnClickOutside = true),
     ) {
-        val palette = LocalBoardPalette.current
+        val palette = LocalBoardPalette.current.onPanel()
         val focusRequester = remember { FocusRequester() }
         LaunchedEffect(Unit) { focusRequester.requestFocus() }
         val keyModifier = if (interceptKeys) {
@@ -117,17 +118,17 @@ private fun DialogShell(
             modifier = Modifier
                 .widthIn(min = 280.dp, max = 380.dp)
                 .heightIn(max = 560.dp)
-                .background(palette.surface)
-                .border(2.dp, palette.ink)
+                .background(palette.panel)
+                .border(2.dp, palette.panelInk)
                 .then(keyModifier)
                 .focusRequester(focusRequester)
                 .focusable()
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
         ) {
-            Text(title, color = palette.ink, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+            Text(title, color = palette.panelInk, fontSize = 19.sp, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(12.dp))
-            content()
+            CompositionLocalProvider(LocalBoardPalette provides palette) { content() }
         }
     }
 }
@@ -182,7 +183,7 @@ private fun SettingRow(labelText: String, value: String, onClick: () -> Unit) {
         Text(
             text = labelText,
             modifier = Modifier.weight(1f),
-            color = LocalBoardPalette.current.ink,
+            color = LocalBoardPalette.current.panelInk,
             fontSize = 15.sp,
         )
         EButton(text = value, onClick = onClick)
@@ -237,8 +238,8 @@ private fun hms(totalSeconds: Long): String {
 private fun StatRow(labelText: String, value: String) {
     val palette = LocalBoardPalette.current
     Row(Modifier.fillMaxWidth().padding(vertical = 1.dp)) {
-        Text(labelText, Modifier.weight(1f), color = palette.ink, fontSize = 14.sp)
-        Text(value, color = palette.ink, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(labelText, Modifier.weight(1f), color = palette.panelInk, fontSize = 14.sp)
+        Text(value, color = palette.panelInk, fontSize = 14.sp, fontWeight = FontWeight.Medium)
     }
 }
 
@@ -247,7 +248,7 @@ private fun StatRow(labelText: String, value: String) {
 private fun SectionHeading(text: String) {
     Text(
         text = text,
-        color = LocalBoardPalette.current.ink,
+        color = LocalBoardPalette.current.panelInk,
         fontSize = 15.sp,
         fontWeight = FontWeight.Bold,
     )
@@ -281,7 +282,7 @@ private fun LeaderboardRow(rank: Int, value: String, detail: String, game: Compl
         Text(
             text = value,
             modifier = Modifier.weight(1f),
-            color = palette.ink,
+            color = palette.panelInk,
             fontSize = 14.sp,
             fontWeight = FontWeight.Medium,
         )
@@ -395,7 +396,7 @@ private fun StatsDialog(s: UiState.Game, vm: GameViewModel) {
                         append("  ·  ")
                         append(dateFormat.format(Date(game.timestampMillis)))
                     },
-                    color = LocalBoardPalette.current.ink,
+                    color = LocalBoardPalette.current.panelInk,
                     fontSize = 12.sp,
                 )
             }
@@ -433,7 +434,7 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
                     Text(
                         text = id.title,
                         modifier = Modifier.weight(1f),
-                        color = palette.ink,
+                        color = palette.panelInk,
                         fontSize = 14.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -444,7 +445,7 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
                                 "${achievements.aceConfigurationsSeen.size} / ${AchievementsState.ACE_CONFIGURATION_TOTAL}"
                             else -> "Not yet"
                         },
-                        color = palette.ink,
+                        color = palette.panelInk,
                         fontSize = 12.sp,
                         fontWeight = if (unlockedAt != null) FontWeight.Bold else FontWeight.Normal,
                     )
@@ -453,7 +454,7 @@ private fun AchievementsDialog(s: UiState.Game, vm: GameViewModel) {
                 if (isGrandTour) {
                     Text(
                         text = "Tap to see all 24 arrangements",
-                        color = palette.ink,
+                        color = palette.panelInk,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Medium,
                     )
@@ -477,13 +478,13 @@ private fun SuitMark(suit: Suit, style: SuitStyle) {
         Box(
             modifier = Modifier
                 .padding(horizontal = 1.dp)
-                .background(palette.ink, RoundedCornerShape(30))
+                .background(palette.panelInk, RoundedCornerShape(30))
                 .padding(horizontal = 2.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(
                 text = "${suit.symbol}",
-                color = palette.surface,
+                color = palette.panel,
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
             )
@@ -492,7 +493,7 @@ private fun SuitMark(suit: Suit, style: SuitStyle) {
         Text(
             "${suit.symbol}",
             modifier = Modifier.padding(horizontal = 1.dp),
-            color = palette.suitInk(suit, style),
+            color = palette.inkFor(suit, style),
             fontSize = 12.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -504,7 +505,7 @@ private fun SuitMark(suit: Suit, style: SuitStyle) {
 private fun ConfigurationTile(code: String, done: Boolean, style: SuitStyle) {
     val palette = LocalBoardPalette.current
     val border = if (done) {
-        Modifier.border(2.dp, palette.ink)
+        Modifier.border(2.dp, palette.panelInk)
     } else {
         Modifier.drawBehind {
             drawRect(
@@ -526,7 +527,7 @@ private fun ConfigurationTile(code: String, done: Boolean, style: SuitStyle) {
         code.forEach { letter -> SuitMark(Suit.fromLetter(letter), style) }
         Text(
             text = if (done) " ✓" else "  ",
-            color = palette.ink,
+            color = palette.panelInk,
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -541,7 +542,7 @@ private fun GrandTourDialog(s: UiState.Game, vm: GameViewModel) {
         val seen = s.stats.achievements.aceConfigurationsSeen
         Text(
             "${seen.size} / ${AchievementsState.ACE_CONFIGURATION_TOTAL} arrangements collected",
-            color = palette.ink,
+            color = palette.panelInk,
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
         )
@@ -555,7 +556,7 @@ private fun GrandTourDialog(s: UiState.Game, vm: GameViewModel) {
         all.chunked(6).forEach { group ->
             // Six arrangements per leading suit, shown as a labeled section.
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Text("Aces led by ", color = palette.ink, fontSize = 12.sp)
+                Text("Aces led by ", color = palette.panelInk, fontSize = 12.sp)
                 SuitMark(Suit.fromLetter(group.first().first()), style)
             }
             group.chunked(3).forEach { row ->
@@ -578,7 +579,7 @@ private fun ControlsDialog(s: UiState.Game, vm: GameViewModel) {
         Text(
             "Move the cursor over a pile, select it, then select a destination. " +
                 "On the tableau, UP extends the picked-up run before leaving the column.",
-            color = LocalBoardPalette.current.ink,
+            color = LocalBoardPalette.current.panelInk,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(8.dp))
@@ -597,7 +598,7 @@ private fun RebindDialog(s: UiState.Game, vm: GameViewModel, d: DialogState.Rebi
         DialogShell(vm, "Press a key") {
             Text(
                 "Press the key to use for:\n${d.capturing.label}",
-                color = LocalBoardPalette.current.ink,
+                color = LocalBoardPalette.current.panelInk,
                 fontSize = 15.sp,
             )
             Spacer(Modifier.height(10.dp))
@@ -614,7 +615,7 @@ private fun RebindDialog(s: UiState.Game, vm: GameViewModel, d: DialogState.Rebi
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = action.label,
-                        color = LocalBoardPalette.current.ink,
+                        color = LocalBoardPalette.current.panelInk,
                         fontSize = 14.sp,
                     )
                     Caption(
@@ -640,7 +641,7 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
         Text(
             "Current deal seed: ${s.state.seed}\n" +
                 "The same seed always deals the same game. Starting a new deal costs \$52.",
-            color = palette.ink,
+            color = palette.panelInk,
             fontSize = 13.sp,
         )
         Spacer(Modifier.height(10.dp))
@@ -649,7 +650,7 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .border(1.5.dp, palette.ink)
+                .border(1.5.dp, palette.panelInk)
                 .padding(10.dp),
         ) {
             BasicTextField(
@@ -658,14 +659,14 @@ private fun SeedDialog(s: UiState.Game, vm: GameViewModel) {
                     text = input.filter { it.isDigit() || it == '-' }
                     error = false
                 },
-                textStyle = TextStyle(color = palette.ink, fontSize = 16.sp),
+                textStyle = TextStyle(color = palette.panelInk, fontSize = 16.sp),
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth().testTag("seed_input"),
             )
         }
         if (error) {
             Spacer(Modifier.height(4.dp))
-            Text("Enter a whole number", color = palette.ink, fontSize = 12.sp)
+            Text("Enter a whole number", color = palette.panelInk, fontSize = 12.sp)
         }
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -687,7 +688,7 @@ private fun WonDialog(s: UiState.Game, vm: GameViewModel) {
                 "Cumulative score: ${moneyText(s.bank)}\n" +
                 "Moves: ${s.state.moveCount}   Time: ${hms(s.elapsedSeconds)}",
             modifier = Modifier.testTag("won_text"),
-            color = palette.ink,
+            color = palette.panelInk,
             fontSize = 15.sp,
         )
         Spacer(Modifier.height(10.dp))
@@ -702,12 +703,12 @@ private fun WonDialog(s: UiState.Game, vm: GameViewModel) {
             Spacer(Modifier.height(10.dp))
             Text(
                 "Achievement" + (if (s.newAchievements.size > 1) "s" else "") + " unlocked:",
-                color = palette.ink,
+                color = palette.panelInk,
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
             )
             s.newAchievements.forEach { id ->
-                Text("★ ${id.title}", color = palette.ink, fontSize = 14.sp)
+                Text("★ ${id.title}", color = palette.panelInk, fontSize = 14.sp)
             }
         }
         Spacer(Modifier.height(12.dp))
@@ -724,7 +725,7 @@ private fun ConfirmDialog(vm: GameViewModel, d: DialogState.ConfirmNewDeal) {
     DialogShell(vm, if (d.restart) "Restart this deal?" else "Start a new game?") {
         Text(
             "The current deal counts as a loss and the next deal costs \$52.",
-            color = LocalBoardPalette.current.ink,
+            color = LocalBoardPalette.current.panelInk,
             fontSize = 14.sp,
         )
         Spacer(Modifier.height(10.dp))

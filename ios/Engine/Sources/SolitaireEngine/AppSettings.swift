@@ -15,6 +15,7 @@ public enum SuitStyle: String, CaseIterable, Codable, Sendable {
     case letters = "LETTERS"
     case filled = "FILLED"
     case color = "COLOR"
+    case classic = "CLASSIC"
 
     public var label: String {
         switch self {
@@ -23,8 +24,12 @@ public enum SuitStyle: String, CaseIterable, Codable, Sendable {
         case .letters: return "Suit letters"
         case .filled: return "All suits filled"
         case .color: return "Traditional color"
+        case .classic: return "Classic green table"
         }
     }
+
+    /// True when the style draws the red suits in red rather than by shape.
+    public var usesRedInk: Bool { self == .color || self == .classic }
 }
 
 /// Which appearance the iOS app uses. Stored in the shared settings file

@@ -1,6 +1,8 @@
 package com.jackque.solitaire
 
 import com.jackque.solitaire.engine.settings.Appearance
+import com.jackque.solitaire.engine.settings.SuitStyle
+import com.jackque.solitaire.engine.settings.usesRedInk
 import com.jackque.solitaire.widget.WidgetTheme
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -10,6 +12,7 @@ import kotlinx.coroutines.test.setMain
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -68,10 +71,50 @@ class AppearanceSettingsTest {
 
     @Test
     fun `widget palette follows the chosen appearance`() {
-        assertEquals(WidgetTheme.Light, WidgetTheme.of(Appearance.LIGHT, night = true))
-        assertEquals(WidgetTheme.Dark, WidgetTheme.of(Appearance.DARK, night = false))
-        assertEquals(WidgetTheme.Light, WidgetTheme.of(Appearance.SYSTEM, night = false))
-        assertEquals(WidgetTheme.Dark, WidgetTheme.of(Appearance.SYSTEM, night = true))
+        val plain = SuitStyle.INVERTED
+        assertEquals(WidgetTheme.Light, WidgetTheme.of(Appearance.LIGHT, plain, night = true))
+        assertEquals(WidgetTheme.Dark, WidgetTheme.of(Appearance.DARK, plain, night = false))
+        assertEquals(WidgetTheme.Light, WidgetTheme.of(Appearance.SYSTEM, plain, night = false))
+        assertEquals(WidgetTheme.Dark, WidgetTheme.of(Appearance.SYSTEM, plain, night = true))
+    }
+
+    @Test
+    fun `the classic style puts the widget on a green table`() {
+        val classic = WidgetTheme.of(Appearance.LIGHT, SuitStyle.CLASSIC, night = false)
+        assertEquals(WidgetTheme.ClassicLight, classic)
+        // The table is green, but the cards stay black on white in both
+        // appearances - a real deck does not change colour.
+        assertNotEquals(WidgetTheme.Light.surface, classic.surface)
+        assertEquals(WidgetTheme.Light.cardFace, classic.cardFace)
+        assertEquals(WidgetTheme.Light.cardInk, classic.cardInk)
+
+        val classicDark = WidgetTheme.of(Appearance.SYSTEM, SuitStyle.CLASSIC, night = true)
+        assertEquals(WidgetTheme.ClassicDark, classicDark)
+        assertEquals(classic.cardFace, classicDark.cardFace)
+        assertEquals(classic.cardInk, classicDark.cardInk)
+        assertNotEquals(classic.surface, classicDark.surface)
+    }
+
+    @Test
+    fun `the classic style is selectable and persists`() {
+        val store = FakeSolitaireStore()
+        val vm = createVm(store)
+        vm.onSuitStyleChanged(SuitStyle.CLASSIC)
+        dispatcher.scheduler.runCurrent()
+
+        assertEquals(SuitStyle.CLASSIC, game(vm).settings.suitStyle)
+        assertEquals(SuitStyle.CLASSIC, store.settings.suitStyle)
+        // Cycling the setting has to reach it, which is how the Settings
+        // dialog picks a style.
+        assertTrue(SuitStyle.entries.contains(SuitStyle.CLASSIC))
+    }
+
+    @Test
+    fun `only the colour decks use red ink`() {
+        assertTrue(SuitStyle.COLOR.usesRedInk)
+        assertTrue(SuitStyle.CLASSIC.usesRedInk)
+        listOf(SuitStyle.INVERTED, SuitStyle.OUTLINE, SuitStyle.LETTERS, SuitStyle.FILLED)
+            .forEach { assertFalse("$it should not use red ink", it.usesRedInk) }
     }
 
     @Test

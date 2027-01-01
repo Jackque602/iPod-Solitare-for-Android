@@ -179,11 +179,11 @@ private fun MiniPlayerShade(height: Dp, cutout: TopCutout?, onExpand: () -> Unit
             Modifier
                 .width(44.dp)
                 .height(5.dp)
-                .background(palette.muted, RoundedCornerShape(50)),
+                .background(palette.ink.copy(alpha = 0.45f), RoundedCornerShape(50)),
         )
         Text(
             text = "Tap to expand",
-            color = palette.muted,
+            color = palette.ink.copy(alpha = 0.7f),
             fontSize = 12.sp,
             modifier = Modifier.padding(top = 4.dp, bottom = 6.dp),
         )
@@ -494,7 +494,7 @@ private fun TopRow(s: UiState.Game, vm: GameViewModel, cardW: Dp, cardH: Dp, gap
                             .align(Alignment.Center)
                             .background(palette.cardFace)
                             .padding(horizontal = 3.dp),
-                        color = palette.ink,
+                        color = palette.cardInk,
                         fontSize = 13.sp,
                         fontWeight = FontWeight.Bold,
                     )
@@ -664,7 +664,7 @@ private fun FullRefreshOverlay(pulse: Int) {
         }
     }
     when (phase) {
-        1 -> Box(Modifier.fillMaxSize().background(palette.ink).testTag("refresh_overlay"))
-        2 -> Box(Modifier.fillMaxSize().background(palette.surface).testTag("refresh_overlay"))
+        1 -> Box(Modifier.fillMaxSize().background(palette.cardInk).testTag("refresh_overlay"))
+        2 -> Box(Modifier.fillMaxSize().background(palette.cardFace).testTag("refresh_overlay"))
     }
 }

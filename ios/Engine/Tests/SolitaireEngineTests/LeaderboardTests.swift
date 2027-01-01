@@ -108,7 +108,25 @@ final class AppearanceAndCardStyleTests: XCTestCase {
     func testTheTraditionalColorStyleIsAvailableAndPersists() {
         let decoded = AppSettingsCodec.decode(#"{"version":3,"suitStyle":"COLOR"}"#)
         XCTAssertEqual(decoded.suitStyle, .color)
-        XCTAssertEqual(SuitStyle.allCases.count, 5, "the picker offers every style")
+        XCTAssertEqual(SuitStyle.allCases.count, 6, "the picker offers every style")
+    }
+
+    /// The classic green-table style has to survive the trip between the
+    /// platforms, or an Android backup would reset the iOS settings.
+    func testTheClassicStyleRoundTripsWithAndroid() {
+        let decoded = AppSettingsCodec.decode(#"{"version":3,"suitStyle":"CLASSIC"}"#)
+        XCTAssertEqual(decoded.suitStyle, .classic)
+        XCTAssertEqual(AppSettingsCodec.decode(AppSettingsCodec.encode(decoded)).suitStyle, .classic)
+    }
+
+    /// Both red-in-red styles colour the red suits; the rest tell them
+    /// apart by shape, which is what keeps 1-bit e-ink readable.
+    func testOnlyTheColourDecksUseRedInk() {
+        XCTAssertTrue(SuitStyle.color.usesRedInk)
+        XCTAssertTrue(SuitStyle.classic.usesRedInk)
+        for style in [SuitStyle.inverted, .outline, .letters, .filled] {
+            XCTAssertFalse(style.usesRedInk, "\(style) should not use red ink")
+        }
     }
 
     /// Settings written by an Android build that predates these fields.

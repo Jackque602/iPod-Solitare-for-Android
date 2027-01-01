@@ -124,7 +124,7 @@ class SolitaireWidgetProvider : AppWidgetProvider() {
             val store = DataStoreSolitaireStore(context)
             val stats = store.loadStatistics()
             val settings = store.loadSettings()
-            val theme = WidgetTheme.of(settings.appearance, context)
+            val theme = WidgetTheme.of(settings.appearance, settings.suitStyle, context)
             val style = BoardRenderer.Style(theme, settings.suitStyle)
             val saved = store.loadSavedGame()
             val game = saved?.let { KlondikeGame.restore(it) }

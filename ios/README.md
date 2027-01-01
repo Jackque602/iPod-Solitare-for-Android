@@ -67,8 +67,8 @@ same rules and the same wire formats:
   completed game, cumulative and able to go negative
 - Undo with exact score refunds, hints, auto-complete, seeded deals
 - Statistics, the five achievements and the Grand Tour progress board
-- The same five card designs, including the traditional red-and-black
-  deck (`COLOR`), which both platforms now offer
+- The same six card designs, including the traditional red-and-black
+  deck (`COLOR`) and the classic green table (`CLASSIC`)
 - Gameplay-data export/import in the **same JSON format**, so a backup
   taken on Android imports here and vice versa
 - Light / dark / match-system appearance, with the whole board inverting

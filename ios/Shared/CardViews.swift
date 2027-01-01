@@ -33,9 +33,9 @@ public struct SuitGlyph: View {
     }
 
     public var body: some View {
-        let palette = BoardPalette.of(scheme)
+        let palette = BoardPalette.of(scheme, style: style)
         let text = suitText(suit, style)
-        let resolved = ink ?? palette.suitInk(for: suit, style: style)
+        let resolved = ink ?? palette.inkFor(suit: suit, style: style)
 
         if style == .letters && suit.isRed {
             // A reversed badge: the surface colour on an ink pill.
@@ -43,7 +43,7 @@ public struct SuitGlyph: View {
                 .font(.system(size: size, weight: .bold))
                 .foregroundStyle(palette.cardFace)
                 .padding(.horizontal, size * 0.16)
-                .background(Capsule().fill(palette.ink))
+                .background(Capsule().fill(palette.cardInk))
         } else if style == .outline && suit.isRed {
             // A hollow glyph: the face colour ringed by ink.
             ZStack {
@@ -83,14 +83,14 @@ public struct CardFace: View {
     }
 
     public var body: some View {
-        let palette = BoardPalette.of(scheme)
+        let palette = BoardPalette.of(scheme, style: style)
         // In the inverted style the whole red card face is filled with ink
         // and the markings are drawn in the face colour - which means in
         // dark mode it becomes a light card among dark ones. A thin rim of
         // the face colour keeps stacked cards and the selection outline
         // readable either way.
         let inverted = style == .inverted && card.isRed
-        let ink = palette.cardInk(for: card, style: style)
+        let ink = palette.inkFor(card: card, style: style)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
 
@@ -98,7 +98,7 @@ public struct CardFace: View {
             RoundedRectangle(cornerRadius: corner).fill(palette.cardFace)
             if inverted {
                 RoundedRectangle(cornerRadius: corner * 0.8)
-                    .fill(palette.ink)
+                    .fill(palette.cardInk)
                     .padding(width * 0.06)
             }
             VStack(alignment: .center, spacing: -width * 0.04) {
@@ -119,7 +119,7 @@ public struct CardFace: View {
         .frame(width: width, height: height)
         .overlay(
             RoundedRectangle(cornerRadius: corner)
-                .stroke(palette.ink, lineWidth: width * 0.035)
+                .stroke(palette.cardInk, lineWidth: width * 0.035)
         )
         .contentShape(Rectangle())
     }
@@ -130,15 +130,17 @@ public struct CardBack: View {
     @Environment(\.colorScheme) private var scheme
 
     let width: CGFloat
+    let style: SuitStyle
     var badge: String?
 
-    public init(width: CGFloat, badge: String? = nil) {
+    public init(width: CGFloat, style: SuitStyle, badge: String? = nil) {
         self.width = width
+        self.style = style
         self.badge = badge
     }
 
     public var body: some View {
-        let palette = BoardPalette.of(scheme)
+        let palette = BoardPalette.of(scheme, style: style)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
         ZStack {
@@ -149,7 +151,7 @@ public struct CardBack: View {
                     var path = Path()
                     path.move(to: CGPoint(x: x, y: size.height))
                     path.addLine(to: CGPoint(x: x + size.height, y: 0))
-                    context.stroke(path, with: .color(palette.ink), lineWidth: max(1, width * 0.02))
+                    context.stroke(path, with: .color(palette.cardInk), lineWidth: max(1, width * 0.02))
                     x += width * 0.16
                 }
             }
@@ -157,7 +159,7 @@ public struct CardBack: View {
             if let badge {
                 Text(badge)
                     .font(.system(size: width * 0.28, weight: .bold))
-                    .foregroundStyle(palette.ink)
+                    .foregroundStyle(palette.cardInk)
                     .padding(.horizontal, width * 0.06)
                     .background(palette.cardFace)
             }
@@ -165,7 +167,7 @@ public struct CardBack: View {
         .frame(width: width, height: height)
         .overlay(
             RoundedRectangle(cornerRadius: corner)
-                .stroke(palette.ink, lineWidth: width * 0.035)
+                .stroke(palette.cardInk, lineWidth: width * 0.035)
         )
         .contentShape(Rectangle())
     }
@@ -176,15 +178,17 @@ public struct EmptySlot: View {
     @Environment(\.colorScheme) private var scheme
 
     let width: CGFloat
+    let style: SuitStyle
     var label: String = ""
 
-    public init(width: CGFloat, label: String = "") {
+    public init(width: CGFloat, style: SuitStyle, label: String = "") {
         self.width = width
+        self.style = style
         self.label = label
     }
 
     public var body: some View {
-        let palette = BoardPalette.of(scheme)
+        let palette = BoardPalette.of(scheme, style: style)
         let height = width * CardMetrics.aspect
         let corner = CardMetrics.corner(for: width)
         ZStack {
@@ -215,7 +219,7 @@ private struct HighlightModifier: ViewModifier {
         content.overlay(
             RoundedRectangle(cornerRadius: CardMetrics.corner(for: width))
                 .stroke(
-                    BoardPalette.of(scheme).ink,
+                    BoardPalette.of(scheme, style: style).cardInk,
                     style: StrokeStyle(lineWidth: lineWidth, dash: dash ?? [])
                 )
         )
