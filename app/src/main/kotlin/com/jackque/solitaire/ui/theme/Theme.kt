@@ -25,6 +25,7 @@ import com.jackque.solitaire.engine.Card
 import com.jackque.solitaire.engine.Suit
 import com.jackque.solitaire.engine.settings.Appearance
 import com.jackque.solitaire.engine.settings.SuitStyle
+import com.jackque.solitaire.engine.settings.usesRedInk
 
 /**
  * The palette the whole game draws with. Light is the original e-ink
