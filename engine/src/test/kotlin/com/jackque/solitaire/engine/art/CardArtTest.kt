@@ -96,9 +96,9 @@ class CardArtTest {
         )
 
         // And the court figures, by piece count.
-        assertEquals(9, CardArt.court(Rank.KING).size)
-        assertEquals(10, CardArt.court(Rank.QUEEN).size)
-        assertEquals(8, CardArt.court(Rank.JACK).size)
+        assertEquals(11, CardArt.court(Rank.KING).size)
+        assertEquals(13, CardArt.court(Rank.QUEEN).size)
+        assertEquals(11, CardArt.court(Rank.JACK).size)
     }
 
     @Test

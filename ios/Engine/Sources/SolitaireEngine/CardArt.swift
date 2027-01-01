@@ -162,40 +162,46 @@ public enum CardArt {
     }
 
     private static let headCX: CGFloat = 0.50
-    private static let headCY: CGFloat = 0.45
-    private static let headRX: CGFloat = 0.11
-    private static let headRY: CGFloat = 0.125
+    private static let headCY: CGFloat = 0.465
+    private static let headRX: CGFloat = 0.100
+    private static let headRY: CGFloat = 0.115
+
+    // The headband every court card wears, which the crown or cap sits on.
+    private static let bandY: CGFloat = 0.318
+    private static let bandH: CGFloat = 0.034
 
     private static func crown(peaks: Int) -> [Shape] {
-        // A zigzag band: `peaks` points rising from a flat base.
-        let left = headCX - headRX * 1.15
-        let right = headCX + headRX * 1.15
-        let base = headCY - headRY * 0.72
-        let top = base - 0.075
-        var points = [CGPoint(x: left, y: base)]
+        // A zigzag of `peaks` points rising from a solid band.
+        let left = headCX - 0.130
+        let right = headCX + 0.130
+        let top = bandY - 0.068
+        var points = [CGPoint(x: left, y: bandY)]
         let step = (right - left) / CGFloat(peaks)
         for i in 0..<peaks {
             points.append(CGPoint(x: left + step * (CGFloat(i) + 0.5), y: top))
-            points.append(CGPoint(x: left + step * CGFloat(i + 1), y: base))
+            points.append(CGPoint(x: left + step * CGFloat(i + 1), y: bandY))
         }
-        return [.polygon(points: points, role: .suit, filled: true)]
+        return [
+            .polygon(points: points, role: .suit, filled: true),
+            .rect(x: left, y: bandY, width: right - left, height: bandH, role: .suit, filled: true),
+        ]
     }
 
     private static func cap() -> [Shape] {
-        let left = headCX - headRX * 1.1
-        let right = headCX + headRX * 1.1
-        let base = headCY - headRY * 0.7
+        let left = headCX - 0.125
+        let right = headCX + 0.125
         return [
             .polygon(
                 points: [
-                    CGPoint(x: left, y: base),
-                    CGPoint(x: right, y: base),
-                    CGPoint(x: right - 0.02, y: base - 0.055),
-                    CGPoint(x: left + 0.05, y: base - 0.07),
+                    CGPoint(x: left + 0.012, y: bandY),
+                    CGPoint(x: right - 0.012, y: bandY),
+                    CGPoint(x: right - 0.045, y: bandY - 0.050),
+                    CGPoint(x: left + 0.055, y: bandY - 0.068),
                 ],
                 role: .suit,
                 filled: true
-            )
+            ),
+            .rect(x: left, y: bandY, width: right - left, height: bandH, role: .suit, filled: true),
         ]
     }
 
@@ -204,28 +210,26 @@ public enum CardArt {
         beard: Bool = false,
         hair: Bool = false
     ) -> [Shape] {
-        let shoulders: CGFloat = 0.60
-        let bottom: CGFloat = 0.90
+        let shoulders: CGFloat = 0.630
+        let bottom: CGFloat = 0.915
         let robe = Shape.polygon(
             points: [
-                CGPoint(x: headCX - 0.085, y: shoulders),
-                CGPoint(x: headCX + 0.085, y: shoulders),
-                CGPoint(x: 0.80, y: bottom),
-                CGPoint(x: 0.20, y: bottom),
+                CGPoint(x: 0.300, y: shoulders),
+                CGPoint(x: 0.700, y: shoulders),
+                CGPoint(x: 0.855, y: bottom),
+                CGPoint(x: 0.145, y: bottom),
             ],
             role: .suit,
             filled: true
         )
-        // A notched collar in the card's own colour, which reads as a
-        // highlight on the robe in either appearance.
-        let collar = Shape.polygon(
-            points: [
-                CGPoint(x: headCX - 0.05, y: shoulders),
-                CGPoint(x: headCX + 0.05, y: shoulders),
-                CGPoint(x: headCX, y: shoulders + 0.07),
-            ],
-            role: .face,
-            filled: true
+        // A light collar band across the top of the robe, and a neck
+        // bridging it to the head. Both are in the card's own colour, so
+        // they read as highlights in either appearance.
+        let collar = Shape.rect(
+            x: 0.300, y: shoulders, width: 0.400, height: 0.030, role: .face, filled: true
+        )
+        let neck = Shape.rect(
+            x: 0.455, y: 0.545, width: 0.090, height: 0.092, role: .face, filled: true
         )
         let head = Shape.ellipse(
             cx: headCX, cy: headCY, rx: headRX, ry: headRY, role: .face, filled: true
@@ -234,28 +238,29 @@ public enum CardArt {
             cx: headCX, cy: headCY, rx: headRX, ry: headRY, role: .ink, filled: false
         )
         let eyes: [Shape] = [
-            .ellipse(cx: headCX - 0.042, cy: headCY - 0.015, rx: 0.011, ry: 0.013, role: .ink, filled: true),
-            .ellipse(cx: headCX + 0.042, cy: headCY - 0.015, rx: 0.011, ry: 0.013, role: .ink, filled: true),
+            .ellipse(cx: headCX - 0.038, cy: headCY - 0.028, rx: 0.0100, ry: 0.0125, role: .ink, filled: true),
+            .ellipse(cx: headCX + 0.038, cy: headCY - 0.028, rx: 0.0100, ry: 0.0125, role: .ink, filled: true),
         ]
-        var extras: [Shape] = []
-        if hair {
-            // Two locks either side of the face.
-            extras.append(.ellipse(cx: headCX - headRX, cy: headCY + 0.02, rx: 0.03, ry: 0.06, role: .suit, filled: true))
-            extras.append(.ellipse(cx: headCX + headRX, cy: headCY + 0.02, rx: 0.03, ry: 0.06, role: .suit, filled: true))
-        }
-        if beard {
-            extras.append(
-                .polygon(
-                    points: [
-                        CGPoint(x: headCX - 0.07, y: headCY + 0.045),
-                        CGPoint(x: headCX + 0.07, y: headCY + 0.045),
-                        CGPoint(x: headCX, y: headCY + 0.145),
-                    ],
-                    role: .ink,
-                    filled: true
-                )
+        let hairLocks: [Shape] = hair ? [
+            .ellipse(cx: headCX - 0.098, cy: headCY + 0.035, rx: 0.038, ry: 0.080, role: .suit, filled: true),
+            .ellipse(cx: headCX + 0.098, cy: headCY + 0.035, rx: 0.038, ry: 0.080, role: .suit, filled: true),
+        ] : []
+        let mouth: Shape = beard
+            // A short beard hanging from the chin: it frames the face
+            // rather than covering it.
+            ? .polygon(
+                points: [
+                    CGPoint(x: headCX - 0.054, y: headCY + 0.042),
+                    CGPoint(x: headCX + 0.054, y: headCY + 0.042),
+                    CGPoint(x: headCX + 0.028, y: headCY + 0.120),
+                    CGPoint(x: headCX - 0.028, y: headCY + 0.120),
+                ],
+                role: .ink,
+                filled: true
             )
-        }
-        return [panel, robe, collar] + extras + [head, headOutline] + eyes + headwear
+            : .rect(x: headCX - 0.023, y: headCY + 0.045, width: 0.046, height: 0.009, role: .ink, filled: true)
+
+        return [panel, robe, collar, neck] + hairLocks
+            + [head, headOutline] + eyes + [mouth] + headwear
     }
 }

@@ -74,9 +74,9 @@ final class CardArtTests: XCTestCase {
         XCTAssertEqual(rows.sorted(), [0.19, 0.39, 0.61, 0.81])
 
         // And the court figures, by piece count.
-        XCTAssertEqual(CardArt.court(.king).count, 9)
-        XCTAssertEqual(CardArt.court(.queen).count, 10)
-        XCTAssertEqual(CardArt.court(.jack).count, 8)
+        XCTAssertEqual(CardArt.court(.king).count, 11)
+        XCTAssertEqual(CardArt.court(.queen).count, 13)
+        XCTAssertEqual(CardArt.court(.jack).count, 11)
     }
 
     func testAllArtworkStaysInsideTheCard() {

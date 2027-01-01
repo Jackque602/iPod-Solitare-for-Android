@@ -159,34 +159,45 @@ object CardArt {
     }
 
     private const val HEAD_CX = 0.50f
-    private const val HEAD_CY = 0.45f
-    private const val HEAD_RX = 0.11f
-    private const val HEAD_RY = 0.125f
+    private const val HEAD_CY = 0.465f
+    private const val HEAD_RX = 0.100f
+    private const val HEAD_RY = 0.115f
+
+    // The headband every court card wears, which the crown or cap sits on.
+    private const val BAND_Y = 0.318f
+    private const val BAND_H = 0.034f
 
     private fun crown(peaks: Int): List<Shape> {
-        // A zigzag band: `peaks` points rising from a flat base.
-        val left = HEAD_CX - HEAD_RX * 1.15f
-        val right = HEAD_CX + HEAD_RX * 1.15f
-        val base = HEAD_CY - HEAD_RY * 0.72f
-        val top = base - 0.075f
-        val points = mutableListOf(left to base)
+        // A zigzag of `peaks` points rising from a solid band.
+        val left = HEAD_CX - 0.130f
+        val right = HEAD_CX + 0.130f
+        val top = BAND_Y - 0.068f
+        val points = mutableListOf(left to BAND_Y)
         val step = (right - left) / peaks
         for (i in 0 until peaks) {
             points += (left + step * (i + 0.5f)) to top
-            points += (left + step * (i + 1)) to base
+            points += (left + step * (i + 1)) to BAND_Y
         }
-        return listOf(Shape.Polygon(points, Role.SUIT))
+        return listOf(
+            Shape.Polygon(points, Role.SUIT),
+            Shape.Rect(left, BAND_Y, right - left, BAND_H, Role.SUIT),
+        )
     }
 
     private fun cap(): List<Shape> {
-        val left = HEAD_CX - HEAD_RX * 1.1f
-        val right = HEAD_CX + HEAD_RX * 1.1f
-        val base = HEAD_CY - HEAD_RY * 0.7f
+        val left = HEAD_CX - 0.125f
+        val right = HEAD_CX + 0.125f
         return listOf(
             Shape.Polygon(
-                listOf(left to base, right to base, right - 0.02f to base - 0.055f, left + 0.05f to base - 0.07f),
+                listOf(
+                    left + 0.012f to BAND_Y,
+                    right - 0.012f to BAND_Y,
+                    right - 0.045f to BAND_Y - 0.050f,
+                    left + 0.055f to BAND_Y - 0.068f,
+                ),
                 Role.SUIT,
             ),
+            Shape.Rect(left, BAND_Y, right - left, BAND_H, Role.SUIT),
         )
     }
 
@@ -195,60 +206,61 @@ object CardArt {
         beard: Boolean = false,
         hair: Boolean = false,
     ): List<Shape> {
-        val shoulders = 0.60f
-        val bottom = 0.90f
+        val shoulders = 0.630f
+        val bottom = 0.915f
         val robe = Shape.Polygon(
             listOf(
-                HEAD_CX - 0.085f to shoulders,
-                HEAD_CX + 0.085f to shoulders,
-                0.80f to bottom,
-                0.20f to bottom,
+                0.300f to shoulders,
+                0.700f to shoulders,
+                0.855f to bottom,
+                0.145f to bottom,
             ),
             Role.SUIT,
         )
-        // A notched collar in the card's own colour, which reads as a
-        // highlight on the robe in either appearance.
-        val collar = Shape.Polygon(
-            listOf(
-                HEAD_CX - 0.05f to shoulders,
-                HEAD_CX + 0.05f to shoulders,
-                HEAD_CX to shoulders + 0.07f,
-            ),
-            Role.FACE,
-        )
+        // A light collar band across the top of the robe, and a neck
+        // bridging it to the head. Both are in the card's own colour, so
+        // they read as highlights in either appearance.
+        val collar = Shape.Rect(0.300f, shoulders, 0.400f, 0.030f, Role.FACE)
+        val neck = Shape.Rect(0.455f, 0.545f, 0.090f, 0.092f, Role.FACE)
         val head = Shape.Ellipse(HEAD_CX, HEAD_CY, HEAD_RX, HEAD_RY, Role.FACE)
         val headOutline = Shape.Ellipse(HEAD_CX, HEAD_CY, HEAD_RX, HEAD_RY, Role.INK, filled = false)
         val eyes = listOf(
-            Shape.Ellipse(HEAD_CX - 0.042f, HEAD_CY - 0.015f, 0.011f, 0.013f, Role.INK),
-            Shape.Ellipse(HEAD_CX + 0.042f, HEAD_CY - 0.015f, 0.011f, 0.013f, Role.INK),
+            Shape.Ellipse(HEAD_CX - 0.038f, HEAD_CY - 0.028f, 0.0100f, 0.0125f, Role.INK),
+            Shape.Ellipse(HEAD_CX + 0.038f, HEAD_CY - 0.028f, 0.0100f, 0.0125f, Role.INK),
         )
-        val extras = buildList {
-            if (hair) {
-                // Two locks either side of the face.
-                add(Shape.Ellipse(HEAD_CX - HEAD_RX, HEAD_CY + 0.02f, 0.03f, 0.06f, Role.SUIT))
-                add(Shape.Ellipse(HEAD_CX + HEAD_RX, HEAD_CY + 0.02f, 0.03f, 0.06f, Role.SUIT))
-            }
-            if (beard) {
-                add(
-                    Shape.Polygon(
-                        listOf(
-                            HEAD_CX - 0.07f to HEAD_CY + 0.045f,
-                            HEAD_CX + 0.07f to HEAD_CY + 0.045f,
-                            HEAD_CX to HEAD_CY + 0.145f,
-                        ),
-                        Role.INK,
-                    ),
-                )
-            }
+        val hairLocks = if (hair) {
+            listOf(
+                Shape.Ellipse(HEAD_CX - 0.098f, HEAD_CY + 0.035f, 0.038f, 0.080f, Role.SUIT),
+                Shape.Ellipse(HEAD_CX + 0.098f, HEAD_CY + 0.035f, 0.038f, 0.080f, Role.SUIT),
+            )
+        } else {
+            emptyList()
+        }
+        val mouth = if (beard) {
+            // A short beard hanging from the chin: it frames the face
+            // rather than covering it.
+            Shape.Polygon(
+                listOf(
+                    HEAD_CX - 0.054f to HEAD_CY + 0.042f,
+                    HEAD_CX + 0.054f to HEAD_CY + 0.042f,
+                    HEAD_CX + 0.028f to HEAD_CY + 0.120f,
+                    HEAD_CX - 0.028f to HEAD_CY + 0.120f,
+                ),
+                Role.INK,
+            )
+        } else {
+            Shape.Rect(HEAD_CX - 0.023f, HEAD_CY + 0.045f, 0.046f, 0.009f, Role.INK)
         }
         return buildList {
             add(panel)
             add(robe)
             add(collar)
-            addAll(extras)
+            add(neck)
+            addAll(hairLocks)
             add(head)
             add(headOutline)
             addAll(eyes)
+            add(mouth)
             addAll(headwear)
         }
     }
